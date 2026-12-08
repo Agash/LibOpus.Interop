@@ -30,9 +30,9 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
 
-const int ClangMajor = 22;
-const string LibClangVersion = "22.1.8";
-const string LibClangSharpVersion = "22.1.8.2";
+const int ClangMajor = 23;
+const string LibClangVersion = "23.1.5";
+const string LibClangSharpVersion = "23.1.5";
 
 string repoRoot = FindRepoRoot();
 string generateDir = Path.Combine(repoRoot, "generate");

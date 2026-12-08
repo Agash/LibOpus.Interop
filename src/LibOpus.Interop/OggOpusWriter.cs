@@ -51,7 +51,14 @@ public sealed class OggOpusWriter : IDisposable
     /// </param>
     /// <param name="serial">The logical stream's serial number; a random one when null.</param>
     /// <param name="vendor">The vendor string of the comment header, at most 1024 bytes as UTF-8.</param>
-    public OggOpusWriter(IBufferWriter<byte> output, int channels, int inputSampleRate, int preSkip, uint? serial = null, string vendor = "LibOpus.Interop")
+    public OggOpusWriter(
+        IBufferWriter<byte> output,
+        int channels,
+        int inputSampleRate,
+        int preSkip,
+        uint? serial = null,
+        string vendor = "LibOpus.Interop"
+    )
     {
         ArgumentNullException.ThrowIfNull(output);
         ArgumentOutOfRangeException.ThrowIfLessThan(channels, 1);
@@ -61,7 +68,11 @@ public sealed class OggOpusWriter : IDisposable
         ArgumentOutOfRangeException.ThrowIfGreaterThan(preSkip, ushort.MaxValue);
         ArgumentNullException.ThrowIfNull(vendor);
         int vendorLength = Encoding.UTF8.GetByteCount(vendor);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(vendorLength, MaxVendorBytes, nameof(vendor));
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(
+            vendorLength,
+            MaxVendorBytes,
+            nameof(vendor)
+        );
 
         _output = output;
         _serial = serial ?? (uint)Random.Shared.NextInt64(0, uint.MaxValue);
@@ -102,7 +113,10 @@ public sealed class OggOpusWriter : IDisposable
     public Span<byte> GetPacketSpan()
     {
         ObjectDisposedException.ThrowIf(_finished || _page is null, this);
-        if (_segmentCount + MaxPacketSegments > MaxSegments || _bodyLength + OpusPacket.MaxFrameBytes > BodyCapacity)
+        if (
+            _segmentCount + MaxPacketSegments > MaxSegments
+            || _bodyLength + OpusPacket.MaxFrameBytes > BodyCapacity
+        )
         {
             FlushPage(0, _granule);
         }
@@ -116,7 +130,10 @@ public sealed class OggOpusWriter : IDisposable
         ObjectDisposedException.ThrowIf(_finished || _page is null, this);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(packetLength);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(packetLength, OpusPacket.MaxFrameBytes);
-        _granule += OpusPacket.GetSampleCount(_page.AsSpan(MaxHeader + _bodyLength, packetLength), 48_000);
+        _granule += OpusPacket.GetSampleCount(
+            _page.AsSpan(MaxHeader + _bodyLength, packetLength),
+            48_000
+        );
         _bodyLength += packetLength;
         AddLacing(packetLength);
         if (_bodyLength >= PageTarget)
@@ -227,10 +244,15 @@ internal static class OggCrc
         {
             uint high = crc ^ BinaryPrimitives.ReadUInt32BigEndian(data);
             uint low = BinaryPrimitives.ReadUInt32BigEndian(data[4..]);
-            crc = t[(7 * 256) + (int)(high >> 24)] ^ t[(6 * 256) + (int)((high >> 16) & 0xFF)]
-                ^ t[(5 * 256) + (int)((high >> 8) & 0xFF)] ^ t[(4 * 256) + (int)(high & 0xFF)]
-                ^ t[(3 * 256) + (int)(low >> 24)] ^ t[(2 * 256) + (int)((low >> 16) & 0xFF)]
-                ^ t[256 + (int)((low >> 8) & 0xFF)] ^ t[(int)(low & 0xFF)];
+            crc =
+                t[(7 * 256) + (int)(high >> 24)]
+                ^ t[(6 * 256) + (int)((high >> 16) & 0xFF)]
+                ^ t[(5 * 256) + (int)((high >> 8) & 0xFF)]
+                ^ t[(4 * 256) + (int)(high & 0xFF)]
+                ^ t[(3 * 256) + (int)(low >> 24)]
+                ^ t[(2 * 256) + (int)((low >> 16) & 0xFF)]
+                ^ t[256 + (int)((low >> 8) & 0xFF)]
+                ^ t[(int)(low & 0xFF)];
             data = data[8..];
         }
 

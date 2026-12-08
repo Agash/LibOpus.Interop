@@ -14,7 +14,13 @@ public sealed class OggOpusWriterTests
     {
         using OpusEncoder encoder = new(Rate, 1, OpusApplication.Voip) { Bitrate = 32_000 };
         ArrayBufferWriter<byte> output = new();
-        using OggOpusWriter writer = new(output, channels: 1, inputSampleRate: 24_000, preSkip: encoder.Lookahead, serial: 7);
+        using OggOpusWriter writer = new(
+            output,
+            channels: 1,
+            inputSampleRate: 24_000,
+            preSkip: encoder.Lookahead,
+            serial: 7
+        );
         float[] pcm = new float[Frame];
         for (int f = 0; f < 50; f++)
         {
@@ -33,20 +39,36 @@ public sealed class OggOpusWriterTests
         Assert.AreEqual(0x02, pages[0].Flags, "the first page begins the stream");
         Assert.AreEqual(0x04, pages[^1].Flags, "the last page ends it");
         Assert.IsTrue(pages.All(static p => p.Serial == 7));
-        Assert.IsTrue(pages.Select(static (p, i) => p.Sequence == i).All(static ok => ok), "sequence numbers count up from 0");
+        Assert.IsTrue(
+            pages.Select(static (p, i) => p.Sequence == i).All(static ok => ok),
+            "sequence numbers count up from 0"
+        );
 
         byte[] head = pages[0].Packets.Single();
         Assert.AreEqual("OpusHead", System.Text.Encoding.ASCII.GetString(head, 0, 8));
         Assert.AreEqual(1, head[8]);
         Assert.AreEqual(1, head[9]);
-        Assert.AreEqual(encoder.Lookahead, BinaryPrimitives.ReadUInt16LittleEndian(head.AsSpan(10)));
+        Assert.AreEqual(
+            encoder.Lookahead,
+            BinaryPrimitives.ReadUInt16LittleEndian(head.AsSpan(10))
+        );
         Assert.AreEqual(24_000u, BinaryPrimitives.ReadUInt32LittleEndian(head.AsSpan(12)));
-        Assert.AreEqual("OpusTags", System.Text.Encoding.ASCII.GetString(pages[1].Packets.Single(), 0, 8));
-        Assert.AreEqual(encoder.Lookahead + (50 * Frame) - 100, pages[^1].Granule, "the end trims the padding");
+        Assert.AreEqual(
+            "OpusTags",
+            System.Text.Encoding.ASCII.GetString(pages[1].Packets.Single(), 0, 8)
+        );
+        Assert.AreEqual(
+            encoder.Lookahead + (50 * Frame) - 100,
+            pages[^1].Granule,
+            "the end trims the padding"
+        );
 
         using OpusDecoder decoder = new(Rate, 1);
         float[] decoded = new float[Frame * 3];
-        int total = pages.Skip(2).SelectMany(static p => p.Packets).Sum(p => decoder.Decode(p, decoded));
+        int total = pages
+            .Skip(2)
+            .SelectMany(static p => p.Packets)
+            .Sum(p => decoder.Decode(p, decoded));
         Assert.AreEqual(50 * Frame, total);
     }
 
@@ -121,10 +143,21 @@ public sealed class OggOpusWriterTests
             writer.Advance(encoder.Encode(pcm, writer.GetPacketSpan()));
         }
 
-        Assert.AreEqual(0, GC.GetAllocatedBytesForCurrentThread() - before, "bytes allocated while writing 500 packets");
+        Assert.AreEqual(
+            0,
+            GC.GetAllocatedBytesForCurrentThread() - before,
+            "bytes allocated while writing 500 packets"
+        );
     }
 
-    private sealed record Page(byte Flags, long Granule, uint Serial, uint Sequence, byte[] Lacing, List<byte[]> Packets);
+    private sealed record Page(
+        byte Flags,
+        long Granule,
+        uint Serial,
+        uint Sequence,
+        byte[] Lacing,
+        List<byte[]> Packets
+    );
 
     // Reads pages back, checking each page's CRC the way RFC 3533 defines it.
     private static List<Page> ReadPages(byte[] stream)
@@ -157,13 +190,16 @@ public sealed class OggOpusWriterTests
                 }
             }
 
-            pages.Add(new Page(
-                stream[offset + 5],
-                BinaryPrimitives.ReadInt64LittleEndian(stream.AsSpan(offset + 6)),
-                BinaryPrimitives.ReadUInt32LittleEndian(stream.AsSpan(offset + 14)),
-                BinaryPrimitives.ReadUInt32LittleEndian(stream.AsSpan(offset + 18)),
-                lacing,
-                packets));
+            pages.Add(
+                new Page(
+                    stream[offset + 5],
+                    BinaryPrimitives.ReadInt64LittleEndian(stream.AsSpan(offset + 6)),
+                    BinaryPrimitives.ReadUInt32LittleEndian(stream.AsSpan(offset + 14)),
+                    BinaryPrimitives.ReadUInt32LittleEndian(stream.AsSpan(offset + 18)),
+                    lacing,
+                    packets
+                )
+            );
             offset += pageLength;
         }
 

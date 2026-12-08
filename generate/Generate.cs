@@ -30,9 +30,9 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
 
-const int ClangMajor = 22;
-const string LibClangVersion = "22.1.8";
-const string LibClangSharpVersion = "22.1.8.2";
+const int ClangMajor = 23;
+const string LibClangVersion = "23.1.5";
+const string LibClangSharpVersion = "23.1.5";
 
 string repoRoot = FindRepoRoot();
 string generateDir = Path.Combine(repoRoot, "generate");
@@ -201,8 +201,7 @@ async Task<(int ExitCode, string Log)> RunToolAsync(params string[] toolArgs)
         + Path.PathSeparator
         + (Environment.GetEnvironmentVariable(pathVariable) ?? string.Empty);
 
-    using Process process =
-        Process.Start(start)
+    using Process process = Process.Start(start)
         ?? throw new InvalidOperationException("Could not start the generator.");
     Task<string> stdout = process.StandardOutput.ReadToEndAsync();
     Task<string> stderr = process.StandardError.ReadToEndAsync();
@@ -290,8 +289,8 @@ static string FindClangResourceDirectory()
             ]
         : [$"/usr/lib/llvm-{ClangMajor}/lib/clang/{ClangMajor}", $"/usr/lib/clang/{ClangMajor}"];
     return candidates.FirstOrDefault(static c =>
-            File.Exists(Path.Combine(c, "include", "stddef.h"))
-        )
+        File.Exists(Path.Combine(c, "include", "stddef.h"))
+    )
         ?? throw new InvalidOperationException(
             $"No clang {ClangMajor} resource directory found. Install LLVM {ClangMajor}; libclang {LibClangVersion} handed another major's builtin headers parses less and still exits 0."
         );
@@ -299,8 +298,7 @@ static string FindClangResourceDirectory()
 
 static string LibClangNativeDirectories()
 {
-    string packages =
-        Environment.GetEnvironmentVariable("NUGET_PACKAGES")
+    string packages = Environment.GetEnvironmentVariable("NUGET_PACKAGES")
         ?? Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
             ".nuget",

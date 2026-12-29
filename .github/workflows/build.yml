@@ -38,14 +38,22 @@ jobs:
           - { os: ubuntu-26.04-arm, rid: linux-arm64, container: "almalinux:8" }
           - { os: xcode-27, rid: osx-arm64 }
           - { os: xcode-27, rid: osx-x64 }
+          # Cross-compiled for 32-bit boards on the glibc .NET's own linux-arm builds need.
+          - { os: ubuntu-26.04, rid: linux-arm, container: "ubuntu:22.04" }
     steps:
       - name: Install the C toolchain (Linux)
-        if: matrix.container
+        if: startsWith(matrix.container, 'almalinux')
         run: |
           # GCC 8, AlmaLinux 8's own, mistypes an AVX2 intrinsic libopus uses; the toolset's GCC 13 still
           # links against the system's glibc 2.28.
           dnf install -y -q gcc-toolset-13-gcc make cmake git tar gzip
           echo "CC=/opt/rh/gcc-toolset-13/root/usr/bin/gcc" >> "$GITHUB_ENV"
+
+      - name: Install the C cross toolchain (32-bit ARM)
+        if: matrix.rid == 'linux-arm'
+        run: |
+          apt-get update -q
+          apt-get install -y -q --no-install-recommends ca-certificates cmake git make gcc libc6-dev gcc-arm-linux-gnueabihf libc6-dev-armhf-cross
 
       - uses: actions/checkout@v7
 
@@ -58,6 +66,48 @@ jobs:
           if-no-files-found: error
           path: |
             artifacts/native/${{ matrix.rid }}
+            artifacts/native/static/${{ matrix.rid }}
+            artifacts/native/opus-weights.bin
+            artifacts/native/LICENSE.opus.txt
+
+  # Alpine and other musl distributions, built and tested in Alpine itself. The steps run on the host, because the
+  # actions do not run in an Alpine container on arm64.
+  musl:
+    name: Native and test (${{ matrix.rid }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-26.04, rid: linux-musl-x64 }
+          - { os: ubuntu-26.04-arm, rid: linux-musl-arm64 }
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # MinVer needs the tags
+
+      - name: Build libopus
+        run: >-
+          docker run --rm -v "$PWD:/src" -w /src alpine:3.21
+          sh -ec 'apk add -q build-base cmake linux-headers; cmake -P eng/build-native.cmake'
+
+      - name: Test, and publish and run as Native AOT
+        run: >-
+          docker run --rm -v "$PWD:/src" -w /src mcr.microsoft.com/dotnet/sdk:11.0-alpine
+          sh -ec 'apk add -q build-base clang zlib-dev git;
+          git config --global --add safe.directory /src;
+          dotnet test --solution LibOpus.Interop.slnx -c Release;
+          dotnet publish samples/LibOpus.Interop.Smoke -r ${{ matrix.rid }} -c Release -o artifacts/smoke;
+          artifacts/smoke/LibOpus.Interop.Smoke'
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: native-${{ matrix.rid }}
+          if-no-files-found: error
+          path: |
+            artifacts/native/${{ matrix.rid }}
+            artifacts/native/static/${{ matrix.rid }}
+            artifacts/native/opus-weights.bin
             artifacts/native/LICENSE.opus.txt
 
   test:
@@ -104,7 +154,7 @@ jobs:
 
       - name: Test
         run: >-
-          dotnet test --solution LibOpus.Interop.slnx --no-build -c Release --settings tests.runsettings
+          dotnet test --solution LibOpus.Interop.slnx --no-build -c Release
           --coverage --coverage-settings coverage.settings.xml --coverage-output-format cobertura --coverage-output coverage.cobertura.xml
 
       - name: Upload coverage report
@@ -124,7 +174,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $binary = if ($IsWindows) { 'artifacts/smoke/LibOpus.Interop.Smoke.exe' } else { 'artifacts/smoke/LibOpus.Interop.Smoke' }
           & $binary
-          exit $LASTEXITCODE
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (Get-ChildItem artifacts/smoke -Filter '*opus-interop*') { throw 'libopus lies beside the executable; it belongs in it.' }
 
   coverage:
     name: Coverage (all legs merged)
@@ -202,7 +253,7 @@ jobs:
 
   pack:
     name: Pack
-    needs: [test, generated]
+    needs: [test, musl, generated]
     if: github.event_name == 'release' || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
@@ -228,7 +279,9 @@ jobs:
           merge-multiple: true
 
       - name: Pack
-        run: dotnet pack src/LibOpus.Interop/LibOpus.Interop.csproj -c Release -o ${{ env.NuGetDirectory }}
+        run: |
+          dotnet pack src/LibOpus.Interop/LibOpus.Interop.csproj -c Release -o ${{ env.NuGetDirectory }}
+          dotnet pack src/LibOpus.Interop.Model/LibOpus.Interop.Model.csproj -c Release -o ${{ env.NuGetDirectory }}
 
       - name: Attest build provenance
         uses: actions/attest-build-provenance@v4

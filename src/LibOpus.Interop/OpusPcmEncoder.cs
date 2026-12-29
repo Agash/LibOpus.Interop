@@ -263,7 +263,8 @@ public closed class OpusPcmEncoder : IDisposable
     /// <inheritdoc/>
     public void Dispose() => State.Dispose();
 
-    // SAFETY: the state is one of this type's; the pointers are valid for the frame and for the packet's length.
+    /// <summary>Encodes float samples into a packet.</summary>
+    /// <safety>The state is one of this type's; the pointers are valid for the packet's length and for the frame.</safety>
     private protected abstract unsafe int EncodeFloat(
         nint state,
         float* pcm,
@@ -272,7 +273,8 @@ public closed class OpusPcmEncoder : IDisposable
         int packetLength
     );
 
-    // SAFETY: the state is one of this type's; the pointers are valid for the frame and for the packet's length.
+    /// <summary>Encodes 16-bit samples into a packet.</summary>
+    /// <safety>The state is one of this type's; the pointers are valid for the packet's length and for the frame.</safety>
     private protected abstract unsafe int Encode16(
         nint state,
         short* pcm,
@@ -281,7 +283,8 @@ public closed class OpusPcmEncoder : IDisposable
         int packetLength
     );
 
-    // SAFETY: the state is one of this type's; the pointers are valid for the frame and for the packet's length.
+    /// <summary>Encodes 24-bit samples into a packet.</summary>
+    /// <safety>The state is one of this type's; the pointers are valid for the packet's length and for the frame.</safety>
     private protected abstract unsafe int EncodeInt24(
         nint state,
         int* pcm,
@@ -290,11 +293,16 @@ public closed class OpusPcmEncoder : IDisposable
         int packetLength
     );
 
-    // SAFETY: the state is one of this type's, and the value pointer is valid.
+    /// <summary>Runs a control without a value.</summary>
+    /// <safety>The state is one of this type's.</safety>
     private protected abstract unsafe int Control(nint state, int request);
 
+    /// <summary>Runs a control that takes a value.</summary>
+    /// <safety>The state is one of this type's.</safety>
     private protected abstract unsafe int ControlSet(nint state, int request, int value);
 
+    /// <summary>Runs a control that gives a value.</summary>
+    /// <safety>The state is one of this type's, and the pointer is valid for a value.</safety>
     private protected abstract unsafe int ControlGet(nint state, int request, int* value);
 
     private protected virtual OpusBandwidth GetMaxBandwidth() =>

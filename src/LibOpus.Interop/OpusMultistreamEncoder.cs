@@ -71,6 +71,7 @@ public sealed class OpusMultistreamEncoder : OpusPcmEncoder
         }
     }
 
+    /// <inheritdoc/>
     private protected override unsafe int EncodeFloat(
         nint state,
         float* pcm,
@@ -78,8 +79,10 @@ public sealed class OpusMultistreamEncoder : OpusPcmEncoder
         byte* packet,
         int packetLength
     ) =>
+        // SAFETY: the caller vouches for the arguments, as the base asks.
         unsafe(opus_multistream_encode_float((Native.OpusMSEncoder*)state, pcm, frameSize, packet, packetLength));
 
+    /// <inheritdoc/>
     private protected override unsafe int Encode16(
         nint state,
         short* pcm,
@@ -87,8 +90,10 @@ public sealed class OpusMultistreamEncoder : OpusPcmEncoder
         byte* packet,
         int packetLength
     ) =>
+        // SAFETY: the caller vouches for the arguments, as the base asks.
         unsafe(opus_multistream_encode((Native.OpusMSEncoder*)state, pcm, frameSize, packet, packetLength));
 
+    /// <inheritdoc/>
     private protected override unsafe int EncodeInt24(
         nint state,
         int* pcm,
@@ -96,15 +101,22 @@ public sealed class OpusMultistreamEncoder : OpusPcmEncoder
         byte* packet,
         int packetLength
     ) =>
+        // SAFETY: the caller vouches for the arguments, as the base asks.
         unsafe(opus_multistream_encode24((Native.OpusMSEncoder*)state, pcm, frameSize, packet, packetLength));
 
+    /// <inheritdoc/>
     private protected override unsafe int Control(nint state, int request) =>
+        // SAFETY: the caller vouches for the arguments, as the base asks.
         unsafe(opus_interop_multistream_encoder_ctl((Native.OpusMSEncoder*)state, request));
 
+    /// <inheritdoc/>
     private protected override unsafe int ControlSet(nint state, int request, int value) =>
+        // SAFETY: the caller vouches for the arguments, as the base asks.
         unsafe(opus_interop_multistream_encoder_ctl_set((Native.OpusMSEncoder*)state, request, value));
 
+    /// <inheritdoc/>
     private protected override unsafe int ControlGet(nint state, int request, int* value) =>
+        // SAFETY: the caller vouches for the arguments, as the base asks.
         unsafe(opus_interop_multistream_encoder_ctl_get((Native.OpusMSEncoder*)state, request, value));
 
     // libopus reads the other settings back from the first stream and has no case for this one.

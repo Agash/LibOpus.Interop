@@ -37,6 +37,7 @@ public sealed class OpusException : Exception
     {
         unsafe
         {
+            // SAFETY: libopus returns a constant, zero-terminated string for every number.
             return $"libopus: {Marshal.PtrToStringUTF8((nint)Opus.opus_strerror((int)error))} ({error}).";
         }
     }

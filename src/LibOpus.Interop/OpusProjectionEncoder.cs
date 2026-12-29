@@ -99,6 +99,7 @@ public sealed class OpusProjectionEncoder : OpusPcmEncoder
         }
     }
 
+    /// <inheritdoc/>
     private protected override unsafe int EncodeFloat(
         nint state,
         float* pcm,
@@ -106,8 +107,10 @@ public sealed class OpusProjectionEncoder : OpusPcmEncoder
         byte* packet,
         int packetLength
     ) =>
+        // SAFETY: the caller vouches for the arguments, as the base asks.
         unsafe(opus_projection_encode_float((Native.OpusProjectionEncoder*)state, pcm, frameSize, packet, packetLength));
 
+    /// <inheritdoc/>
     private protected override unsafe int Encode16(
         nint state,
         short* pcm,
@@ -115,8 +118,10 @@ public sealed class OpusProjectionEncoder : OpusPcmEncoder
         byte* packet,
         int packetLength
     ) =>
+        // SAFETY: the caller vouches for the arguments, as the base asks.
         unsafe(opus_projection_encode((Native.OpusProjectionEncoder*)state, pcm, frameSize, packet, packetLength));
 
+    /// <inheritdoc/>
     private protected override unsafe int EncodeInt24(
         nint state,
         int* pcm,
@@ -124,15 +129,22 @@ public sealed class OpusProjectionEncoder : OpusPcmEncoder
         byte* packet,
         int packetLength
     ) =>
+        // SAFETY: the caller vouches for the arguments, as the base asks.
         unsafe(opus_projection_encode24((Native.OpusProjectionEncoder*)state, pcm, frameSize, packet, packetLength));
 
+    /// <inheritdoc/>
     private protected override unsafe int Control(nint state, int request) =>
+        // SAFETY: the caller vouches for the arguments, as the base asks.
         unsafe(opus_interop_projection_encoder_ctl((Native.OpusProjectionEncoder*)state, request));
 
+    /// <inheritdoc/>
     private protected override unsafe int ControlSet(nint state, int request, int value) =>
+        // SAFETY: the caller vouches for the arguments, as the base asks.
         unsafe(opus_interop_projection_encoder_ctl_set((Native.OpusProjectionEncoder*)state, request, value));
 
+    /// <inheritdoc/>
     private protected override unsafe int ControlGet(nint state, int request, int* value) =>
+        // SAFETY: the caller vouches for the arguments, as the base asks.
         unsafe(opus_interop_projection_encoder_ctl_get((Native.OpusProjectionEncoder*)state, request, value));
 
     // libopus reads the other settings back from the first stream and has no case for this one.

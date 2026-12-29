@@ -66,6 +66,7 @@ public sealed class OpusEncoder : OpusPcmEncoder
         }
     }
 
+    /// <inheritdoc/>
     private protected override unsafe int EncodeFloat(
         nint state,
         float* pcm,
@@ -73,31 +74,44 @@ public sealed class OpusEncoder : OpusPcmEncoder
         byte* packet,
         int packetLength
     ) =>
+        // SAFETY: the caller vouches for the arguments, as the base asks.
         unsafe(opus_encode_float((Native.OpusEncoder*)state, pcm, frameSize, packet, packetLength));
 
+    /// <inheritdoc/>
     private protected override unsafe int Encode16(
         nint state,
         short* pcm,
         int frameSize,
         byte* packet,
         int packetLength
-    ) => unsafe(opus_encode((Native.OpusEncoder*)state, pcm, frameSize, packet, packetLength));
+    ) =>
+        // SAFETY: the caller vouches for the arguments, as the base asks.
+        unsafe(opus_encode((Native.OpusEncoder*)state, pcm, frameSize, packet, packetLength));
 
+    /// <inheritdoc/>
     private protected override unsafe int EncodeInt24(
         nint state,
         int* pcm,
         int frameSize,
         byte* packet,
         int packetLength
-    ) => unsafe(opus_encode24((Native.OpusEncoder*)state, pcm, frameSize, packet, packetLength));
+    ) =>
+        // SAFETY: the caller vouches for the arguments, as the base asks.
+        unsafe(opus_encode24((Native.OpusEncoder*)state, pcm, frameSize, packet, packetLength));
 
+    /// <inheritdoc/>
     private protected override unsafe int Control(nint state, int request) =>
+        // SAFETY: the caller vouches for the arguments, as the base asks.
         unsafe(opus_interop_encoder_ctl((Native.OpusEncoder*)state, request));
 
+    /// <inheritdoc/>
     private protected override unsafe int ControlSet(nint state, int request, int value) =>
+        // SAFETY: the caller vouches for the arguments, as the base asks.
         unsafe(opus_interop_encoder_ctl_set((Native.OpusEncoder*)state, request, value));
 
+    /// <inheritdoc/>
     private protected override unsafe int ControlGet(nint state, int request, int* value) =>
+        // SAFETY: the caller vouches for the arguments, as the base asks.
         unsafe(opus_interop_encoder_ctl_get((Native.OpusEncoder*)state, request, value));
 
     private static CodecState Create(int sampleRate, int channels, OpusApplication application)

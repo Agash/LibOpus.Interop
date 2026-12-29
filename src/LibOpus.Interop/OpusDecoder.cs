@@ -170,6 +170,7 @@ public sealed class OpusDecoder : OpusPcmDecoder
         }
     }
 
+    /// <inheritdoc/>
     private protected override unsafe int DecodeFloat(
         nint state,
         byte* packet,
@@ -178,8 +179,10 @@ public sealed class OpusDecoder : OpusPcmDecoder
         int frameSize,
         int redundancy
     ) =>
+        // SAFETY: the caller vouches for the arguments, as the base asks.
         unsafe(opus_decode_float((Native.OpusDecoder*)state, packet, packetLength, pcm, frameSize, redundancy));
 
+    /// <inheritdoc/>
     private protected override unsafe int Decode16(
         nint state,
         byte* packet,
@@ -188,8 +191,10 @@ public sealed class OpusDecoder : OpusPcmDecoder
         int frameSize,
         int redundancy
     ) =>
+        // SAFETY: the caller vouches for the arguments, as the base asks.
         unsafe(opus_decode((Native.OpusDecoder*)state, packet, packetLength, pcm, frameSize, redundancy));
 
+    /// <inheritdoc/>
     private protected override unsafe int DecodeInt24(
         nint state,
         byte* packet,
@@ -198,15 +203,22 @@ public sealed class OpusDecoder : OpusPcmDecoder
         int frameSize,
         int redundancy
     ) =>
+        // SAFETY: the caller vouches for the arguments, as the base asks.
         unsafe(opus_decode24((Native.OpusDecoder*)state, packet, packetLength, pcm, frameSize, redundancy));
 
+    /// <inheritdoc/>
     private protected override unsafe int Control(nint state, int request) =>
+        // SAFETY: the caller vouches for the arguments, as the base asks.
         unsafe(opus_interop_decoder_ctl((Native.OpusDecoder*)state, request));
 
+    /// <inheritdoc/>
     private protected override unsafe int ControlSet(nint state, int request, int value) =>
+        // SAFETY: the caller vouches for the arguments, as the base asks.
         unsafe(opus_interop_decoder_ctl_set((Native.OpusDecoder*)state, request, value));
 
+    /// <inheritdoc/>
     private protected override unsafe int ControlGet(nint state, int request, int* value) =>
+        // SAFETY: the caller vouches for the arguments, as the base asks.
         unsafe(opus_interop_decoder_ctl_get((Native.OpusDecoder*)state, request, value));
 
     private static CodecState Create(int sampleRate, int channels)

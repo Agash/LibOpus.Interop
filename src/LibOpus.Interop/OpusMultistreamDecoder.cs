@@ -57,6 +57,7 @@ public sealed class OpusMultistreamDecoder : OpusPcmDecoder
         }
     }
 
+    /// <inheritdoc/>
     private protected override unsafe int DecodeFloat(
         nint state,
         byte* packet,
@@ -65,8 +66,10 @@ public sealed class OpusMultistreamDecoder : OpusPcmDecoder
         int frameSize,
         int redundancy
     ) =>
+        // SAFETY: the caller vouches for the arguments, as the base asks.
         unsafe(opus_multistream_decode_float((Native.OpusMSDecoder*)state, packet, packetLength, pcm, frameSize, redundancy));
 
+    /// <inheritdoc/>
     private protected override unsafe int Decode16(
         nint state,
         byte* packet,
@@ -75,8 +78,10 @@ public sealed class OpusMultistreamDecoder : OpusPcmDecoder
         int frameSize,
         int redundancy
     ) =>
+        // SAFETY: the caller vouches for the arguments, as the base asks.
         unsafe(opus_multistream_decode((Native.OpusMSDecoder*)state, packet, packetLength, pcm, frameSize, redundancy));
 
+    /// <inheritdoc/>
     private protected override unsafe int DecodeInt24(
         nint state,
         byte* packet,
@@ -85,15 +90,22 @@ public sealed class OpusMultistreamDecoder : OpusPcmDecoder
         int frameSize,
         int redundancy
     ) =>
+        // SAFETY: the caller vouches for the arguments, as the base asks.
         unsafe(opus_multistream_decode24((Native.OpusMSDecoder*)state, packet, packetLength, pcm, frameSize, redundancy));
 
+    /// <inheritdoc/>
     private protected override unsafe int Control(nint state, int request) =>
+        // SAFETY: the caller vouches for the arguments, as the base asks.
         unsafe(opus_interop_multistream_decoder_ctl((Native.OpusMSDecoder*)state, request));
 
+    /// <inheritdoc/>
     private protected override unsafe int ControlSet(nint state, int request, int value) =>
+        // SAFETY: the caller vouches for the arguments, as the base asks.
         unsafe(opus_interop_multistream_decoder_ctl_set((Native.OpusMSDecoder*)state, request, value));
 
+    /// <inheritdoc/>
     private protected override unsafe int ControlGet(nint state, int request, int* value) =>
+        // SAFETY: the caller vouches for the arguments, as the base asks.
         unsafe(opus_interop_multistream_decoder_ctl_get((Native.OpusMSDecoder*)state, request, value));
 
     private static CodecState Create(int sampleRate, OpusChannelMapping mapping)

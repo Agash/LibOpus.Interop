@@ -59,6 +59,7 @@ public sealed class OpusProjectionDecoder : OpusPcmDecoder
         }
     }
 
+    /// <inheritdoc/>
     private protected override unsafe int DecodeFloat(
         nint state,
         byte* packet,
@@ -67,8 +68,10 @@ public sealed class OpusProjectionDecoder : OpusPcmDecoder
         int frameSize,
         int redundancy
     ) =>
+        // SAFETY: the caller vouches for the arguments, as the base asks.
         unsafe(opus_projection_decode_float((Native.OpusProjectionDecoder*)state, packet, packetLength, pcm, frameSize, redundancy));
 
+    /// <inheritdoc/>
     private protected override unsafe int Decode16(
         nint state,
         byte* packet,
@@ -77,8 +80,10 @@ public sealed class OpusProjectionDecoder : OpusPcmDecoder
         int frameSize,
         int redundancy
     ) =>
+        // SAFETY: the caller vouches for the arguments, as the base asks.
         unsafe(opus_projection_decode((Native.OpusProjectionDecoder*)state, packet, packetLength, pcm, frameSize, redundancy));
 
+    /// <inheritdoc/>
     private protected override unsafe int DecodeInt24(
         nint state,
         byte* packet,
@@ -87,15 +92,22 @@ public sealed class OpusProjectionDecoder : OpusPcmDecoder
         int frameSize,
         int redundancy
     ) =>
+        // SAFETY: the caller vouches for the arguments, as the base asks.
         unsafe(opus_projection_decode24((Native.OpusProjectionDecoder*)state, packet, packetLength, pcm, frameSize, redundancy));
 
+    /// <inheritdoc/>
     private protected override unsafe int Control(nint state, int request) =>
+        // SAFETY: the caller vouches for the arguments, as the base asks.
         unsafe(opus_interop_projection_decoder_ctl((Native.OpusProjectionDecoder*)state, request));
 
+    /// <inheritdoc/>
     private protected override unsafe int ControlSet(nint state, int request, int value) =>
+        // SAFETY: the caller vouches for the arguments, as the base asks.
         unsafe(opus_interop_projection_decoder_ctl_set((Native.OpusProjectionDecoder*)state, request, value));
 
+    /// <inheritdoc/>
     private protected override unsafe int ControlGet(nint state, int request, int* value) =>
+        // SAFETY: the caller vouches for the arguments, as the base asks.
         unsafe(opus_interop_projection_decoder_ctl_get((Native.OpusProjectionDecoder*)state, request, value));
 
     private static CodecState Create(int sampleRate, OpusChannelMapping mapping)

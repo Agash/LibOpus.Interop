@@ -18,7 +18,10 @@ dotnet test --solution LibOpus.Interop.slnx
 `build-native.cmake` builds libopus from the source pinned in [`generate/inputs.json`](generate/inputs.json)
 (verified by SHA-256), with the interop entry points in `native/src` compiled in, into
 `artifacts/native/<rid>/native`. The project packs every runtime found there under
-`runtimes/<rid>/native` and copies this machine's beside the output of anything referencing it.
+`runtimes/<rid>/native` and copies this machine's beside the output of anything referencing it. The
+same script writes the static library for Native AOT programs (`artifacts/native/static/<rid>`) and the
+weights of the neural features (`artifacts/native/opus-weights.bin`), which `LibOpus.Interop.Model`
+embeds.
 
 ## The native library
 
@@ -47,7 +50,8 @@ run and fails if the result differs from what is committed.
 
 The tests run against the libopus build and check behaviour against libopus's own guarantees: the
 decoder's range coder state matches the encoder's for every packet, a decoded tone correlates with its
-source, in-band FEC recovers a lost packet, and the encode and decode paths allocate nothing. Name
+source, FEC and deep redundancy recover lost packets, and the encode and decode paths allocate nothing.
+Ogg files are checked against RFC 7845, page by page and with random damage. Name
 tests `{Method}_{Scenario}_{ExpectedResult}`. No `Thread.Sleep`. New behaviour needs a test, and a bug
 fix needs a test that fails before the fix.
 
@@ -56,7 +60,7 @@ of lines and 80% of branches over CI's merged legs.
 
 ## Code
 
-- Warnings are errors, and the library builds with the recommended analyzer set. Fix the diagnostic
+- Warnings are errors. Fix the diagnostic
   rather than suppressing it; a suppression needs a comment saying why the rule does not apply.
 - Formatting is CSharpier's: `dotnet csharpier format .` before committing. CI checks it.
 - The library is Native AOT compatible. CI publishes and runs `samples/LibOpus.Interop.Smoke` with
@@ -64,6 +68,8 @@ of lines and 80% of branches over CI's merged legs.
 - Every libopus signature is blittable, and the assembly disables runtime marshalling.
 - The managed API takes spans and returns counts. Nothing on an encode or decode path allocates; a test
   holds that.
+- The projects use C# 15's memory safety rules: an `unsafe` block or expression goes around each unsafe
+  operation, with a `SAFETY` comment saying why it holds, and never around a whole method.
 
 ## Commits and pull requests
 

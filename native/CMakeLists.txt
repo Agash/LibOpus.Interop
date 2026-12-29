@@ -14,6 +14,14 @@ set(OPUS_INSTALL_PKG_CONFIG_MODULE OFF CACHE BOOL "" FORCE)
 set(OPUS_INSTALL_CMAKE_CONFIG_MODULE OFF CACHE BOOL "" FORCE)
 set(OPUS_DRED ON CACHE BOOL "" FORCE)
 set(OPUS_OSCE ON CACHE BOOL "" FORCE)
+
+# Every 64-bit ARM has NEON. libopus takes that for granted under the processor name aarch64 only, and reads it from a
+# macro of the Arm C language extensions that Microsoft's compiler does not define.
+if(MSVC AND CMAKE_SYSTEM_PROCESSOR STREQUAL "ARM64")
+  set(OPUS_PRESUME_NEON ON CACHE BOOL "" FORCE)
+  set(OPUS_MAY_HAVE_NEON OFF CACHE BOOL "" FORCE)
+  add_compile_definitions(__ARM_NEON=1)
+endif()
 add_subdirectory(${OPUS_SOURCE_DIR} opus)
 
 target_sources(opus PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/opus_interop.c)

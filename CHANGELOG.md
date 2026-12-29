@@ -34,3 +34,4 @@ Code that takes any encoder or decoder can take `OpusPcmEncoder` or `OpusPcmDeco
 
 - The granule positions of an Ogg Opus file counted the pre-skip on top of the packets' samples. A stream could end up
   to the encoder's lookahead earlier than its last position said.
+- The library for `osx-x64` was built without its SSE and AVX code.

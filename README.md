@@ -92,6 +92,27 @@ With a model, a decoder also uses the neural features its `Complexity` asks for:
 speech coded at low rates from 6, better from 7, and with `BandwidthExtension` a full band from speech coded at 8 kHz
 bandwidth from 4.
 
+### What they cost
+
+The code of the neural features adds 170 to 220 KB to the library, and the weights are 5.4 MB. Nothing of it runs
+before `UseModel`. The time for 20 ms of mono speech, in microseconds:
+
+| | Windows, Ryzen 9 5900HX | Linux, Ryzen 7 6800U | macOS, Apple M4 |
+| --- | ---: | ---: | ---: |
+| Encode at 24 kbit/s | 151 | 145 | 114 |
+| Encode with 500 ms of deep redundancy, at 40 kbit/s | 192 | 181 | 143 |
+| Decode | 33 | 27 | 12 |
+| Decode with enhancement (complexity 6) | 49 | 47 | 26 |
+| Decode with better enhancement (complexity 7) | 100 | 101 | 75 |
+| Decode with bandwidth extension (complexity 4) | 168 | 174 | 131 |
+| Conceal a lost packet | 18 | 16 | 7 |
+| Conceal a lost packet, neural (complexity 5) | 599 | 564 | 448 |
+| Read deep redundancy, once per gap | 20 | 20 | 14 |
+| Recover a packet from it | 120 | 141 | 103 |
+
+Neural concealment costs the most: 3 % of a core, and only while packets are missing.
+`dotnet run -c Release eng/measure-neural.cs` measures another machine.
+
 ## Surround and ambisonics
 
 ```csharp

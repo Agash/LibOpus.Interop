@@ -28,6 +28,7 @@ Code that takes any encoder or decoder can take `OpusPcmEncoder` or `OpusPcmDeco
   every channel layout, tags, packets of any size, and with `Flush` what waits for a fuller page.
 - `OpusResampler` for input at 44.1 kHz and other rates Opus does not code.
 - Native AOT programs have libopus linked into the executable.
+- `eng/measure-neural.cs` measures what the neural features cost; the README has the numbers of three machines.
 - Libraries for `linux-musl-x64`, `linux-musl-arm64` and `linux-arm`.
 
 ### Fixed

@@ -1,14 +1,13 @@
 using System.Buffers;
 using System.Buffers.Binary;
+using LibOpus.Interop.Ogg;
+using static LibOpus.Interop.Tests.Signals;
 
-namespace LibOpus.Interop.Tests;
+namespace LibOpus.Interop.Tests.Ogg;
 
 [TestClass]
 public sealed class OggOpusWriterTests
 {
-    private const int Rate = 48_000;
-    private const int Frame = 960;
-
     [TestMethod]
     public void Write_OneSecondOfSpeech_ProducesValidPagesThatDecode()
     {
@@ -16,9 +15,7 @@ public sealed class OggOpusWriterTests
         ArrayBufferWriter<byte> output = new();
         using OggOpusWriter writer = new(
             output,
-            channels: 1,
-            inputSampleRate: 24_000,
-            preSkip: encoder.Lookahead,
+            OggOpusHeader.For(encoder, inputSampleRate: 24_000),
             serial: 7
         );
         float[] pcm = new float[Frame];
@@ -32,13 +29,13 @@ public sealed class OggOpusWriterTests
             writer.Advance(encoder.Encode(pcm, writer.GetPacketSpan()));
         }
 
-        writer.Finish(sampleCount48k: (50 * Frame) - 100);
+        writer.Finish(sampleCount: (49 * Frame) - 100);
         List<Page> pages = ReadPages(output.WrittenSpan.ToArray());
 
         Assert.IsGreaterThanOrEqualTo(3, pages.Count);
         Assert.AreEqual(0x02, pages[0].Flags, "the first page begins the stream");
         Assert.AreEqual(0x04, pages[^1].Flags, "the last page ends it");
-        Assert.IsTrue(pages.All(static p => p.Serial == 7));
+        Assert.IsTrue(pages.TrueForAll(static p => p.Serial == 7));
         Assert.IsTrue(
             pages.Select(static (p, i) => p.Sequence == i).All(static ok => ok),
             "sequence numbers count up from 0"
@@ -58,7 +55,7 @@ public sealed class OggOpusWriterTests
             System.Text.Encoding.ASCII.GetString(pages[1].Packets.Single(), 0, 8)
         );
         Assert.AreEqual(
-            encoder.Lookahead + (50 * Frame) - 100,
+            encoder.Lookahead + (49 * Frame) - 100,
             pages[^1].Granule,
             "the end trims the padding"
         );
@@ -76,15 +73,19 @@ public sealed class OggOpusWriterTests
     public void WritePacket_LargePacketOfExactly255Bytes_EndsItsLacingWithZero()
     {
         ArrayBufferWriter<byte> output = new();
-        using OggOpusWriter writer = new(output, 1, Rate, preSkip: 312, serial: 1);
+        using OggOpusWriter writer = new(
+            output,
+            new OggOpusHeader(OpusChannelMapping.Mono, preSkip: 312),
+            serial: 1
+        );
         byte[] packet = new byte[255];
         packet[0] = 0xF8; // CELT FB 20 ms, one frame: a valid TOC byte.
         writer.WritePacket(packet);
         writer.Finish();
 
         Page last = ReadPages(output.WrittenSpan.ToArray())[^1];
-        CollectionAssert.AreEqual(new byte[] { 255, 0 }, last.Lacing);
-        Assert.AreEqual(255, last.Packets.Single().Length);
+        Assert.AreSequenceEqual<byte>([255, 0], last.Lacing);
+        Assert.HasCount(255, last.Packets.Single());
     }
 
     [TestMethod]
@@ -92,7 +93,7 @@ public sealed class OggOpusWriterTests
     {
         using OpusEncoder encoder = new(Rate, 2, OpusApplication.Audio) { Bitrate = 256_000 };
         ArrayBufferWriter<byte> output = new();
-        using OggOpusWriter writer = new(output, 2, Rate, preSkip: encoder.Lookahead, serial: 3);
+        using OggOpusWriter writer = new(output, OggOpusHeader.For(encoder), serial: 3);
         float[] pcm = new float[Frame * 2];
         Random noise = new(1);
         for (int f = 0; f < 500; f++)
@@ -117,7 +118,11 @@ public sealed class OggOpusWriterTests
             previous = page.Granule;
         }
 
-        Assert.AreEqual(encoder.Lookahead + (500L * Frame), pages[^1].Granule);
+        Assert.AreEqual(
+            500 * Frame,
+            pages[^1].Granule,
+            "the pre-skip counts as samples of the stream"
+        );
     }
 
     [TestMethod]
@@ -125,7 +130,7 @@ public sealed class OggOpusWriterTests
     {
         using OpusEncoder encoder = new(Rate, 1, OpusApplication.Voip) { Bitrate = 32_000 };
         ArrayBufferWriter<byte> output = new(1 << 20);
-        using OggOpusWriter writer = new(output, 1, Rate, preSkip: encoder.Lookahead);
+        using OggOpusWriter writer = new(output, OggOpusHeader.For(encoder));
         float[] pcm = new float[Frame];
         for (int i = 0; i < pcm.Length; i++)
         {
@@ -150,14 +155,73 @@ public sealed class OggOpusWriterTests
         );
     }
 
-    private sealed record Page(
-        byte Flags,
-        long Granule,
-        uint Serial,
-        uint Sequence,
-        byte[] Lacing,
-        List<byte[]> Packets
-    );
+    [TestMethod]
+    public void WritePacket_LargerThanAPage_ContinuesOnTheNext()
+    {
+        // 40 streams of the largest frames: beyond the 65,025 bytes a page holds.
+        byte[] packet = new byte[70_000];
+        packet[0] = 0xF8;
+        ArrayBufferWriter<byte> output = new();
+        using (
+            OggOpusWriter writer = new(
+                output,
+                new OggOpusHeader(OpusChannelMapping.Discrete(60), 312),
+                serial: 1
+            )
+        )
+        {
+            writer.WritePacket([0xF8, 1]);
+            writer.WritePacket(packet);
+            writer.WritePacket([0xF8, 2]);
+            writer.Finish();
+        }
+
+        List<Page> pages = ReadPages(output.WrittenSpan.ToArray());
+        Page middle = pages[^3];
+        Page rest = pages[^2];
+        Assert.HasCount(255, middle.Lacing);
+        Assert.IsTrue(middle.Lacing.All(static l => l == 255));
+        Assert.AreEqual(-1, middle.Granule, "a page that ends no packet has no position");
+        Assert.AreEqual(0x01, rest.Flags, "it continues the packet");
+        Assert.AreEqual(2 * Frame, rest.Granule);
+        Assert.AreEqual(0x04, pages[^1].Flags);
+        Assert.AreEqual(3 * Frame, pages[^1].Granule);
+    }
+
+    [TestMethod]
+    public void Flush_WritesWhatIsHeldBack()
+    {
+        ArrayBufferWriter<byte> output = new();
+        using OggOpusWriter writer = new(output, new OggOpusHeader(OpusChannelMapping.Mono, 312));
+        int headers = output.WrittenCount;
+        writer.WritePacket([0xF8, 1]);
+        Assert.AreEqual(headers, output.WrittenCount);
+        writer.Flush();
+        Assert.IsGreaterThan(headers, output.WrittenCount);
+        int flushed = output.WrittenCount;
+        writer.Flush();
+        Assert.AreEqual(flushed, output.WrittenCount, "there is nothing more to write");
+        writer.Finish();
+        writer.Finish();
+        _ = Assert.ThrowsExactly<ObjectDisposedException>(writer.Flush);
+        _ = Assert.ThrowsExactly<ObjectDisposedException>(() => writer.WritePacket([0xF8]));
+    }
+
+    [TestMethod]
+    public void WritePacket_NotAnOpusPacket_IsRefused_AndLeavesNoTrace()
+    {
+        ArrayBufferWriter<byte> output = new();
+        using OggOpusWriter writer = new(
+            output,
+            new OggOpusHeader(OpusChannelMapping.Mono, 0),
+            serial: 1
+        );
+        _ = Assert.ThrowsExactly<OpusException>(() => writer.WritePacket([0xFF]));
+        _ = Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => writer.WritePacket([]));
+        writer.WritePacket([0xF8, 1]);
+        writer.Finish();
+        Assert.HasCount(1, ReadPages(output.WrittenSpan.ToArray())[^1].Packets);
+    }
 
     // Reads pages back, checking each page's CRC the way RFC 3533 defines it.
     private static List<Page> ReadPages(byte[] stream)
@@ -220,4 +284,13 @@ public sealed class OggOpusWriterTests
 
         return crc;
     }
+
+    private sealed record Page(
+        byte Flags,
+        long Granule,
+        uint Serial,
+        uint Sequence,
+        byte[] Lacing,
+        List<byte[]> Packets
+    );
 }

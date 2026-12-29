@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Convert</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- A native executable ships no XML docs; this project's only feed IDE0005. The Compile-only AOT
+         publish (dotnet/sdk#54515) also never copies them into OutDir, where publish looks (MSB3030). -->
+    <PublishDocumentationFiles>false</PublishDocumentationFiles>
+    <LibOpusStaticDirectory>$(MSBuildThisFileDirectory)../../artifacts/native/static/</LibOpusStaticDirectory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/LibOpus.Interop/LibOpus.Interop.csproj" />
+  </ItemGroup>
+
+  <!-- What the package brings by itself: libopus linked into the executable. -->
+  <Import Project="../../src/LibOpus.Interop/buildTransitive/LibOpus.Interop.targets" />
+</Project>

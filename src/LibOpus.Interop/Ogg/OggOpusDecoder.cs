@@ -165,7 +165,7 @@ public sealed class OggOpusDecoder : IAsyncDisposable
 
     private OpusPcmDecoder Prepare()
     {
-        // 120 ms, the longest a packet or one concealment lasts.
+        // 120 ms, the longest a packet lasts.
         _decoded = new float[SampleRate / 25 * 3 * Channels];
         return Header.CreateDecoder(SampleRate);
     }
@@ -188,7 +188,8 @@ public sealed class OggOpusDecoder : IAsyncDisposable
         catch (OpusException damaged) when (damaged.Error == OpusError.InvalidPacket)
         {
             // A packet that does not decode is a lost one.
-            samples = Decoder.Decode([], _decoded.AsSpan(0, ToOutput(packet.Duration) * Channels));
+            samples = ToOutput(packet.Duration);
+            Decoder.ConcealLoss(_decoded.AsSpan(0, samples * Channels));
         }
 
         _start = ToOutput(packet.SkipStart) * Channels;
@@ -202,10 +203,8 @@ public sealed class OggOpusDecoder : IAsyncDisposable
         int samples = Math.Min(_toConceal, _decoded.Length / Channels) / step * step;
         _toConceal = samples == 0 ? 0 : _toConceal - samples;
         _start = 0;
-        _end =
-            samples == 0
-                ? 0
-                : Decoder.Decode([], _decoded.AsSpan(0, samples * Channels)) * Channels;
+        _end = samples * Channels;
+        Decoder.ConcealLoss(_decoded.AsSpan(0, _end));
     }
 
     private int ToOutput(long samples) => (int)(samples * SampleRate / OggOpus.SampleRate);

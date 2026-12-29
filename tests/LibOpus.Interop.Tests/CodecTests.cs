@@ -203,7 +203,7 @@ public sealed class CodecTests
     }
 
     [TestMethod]
-    public void Decode_EmptyPacket_ConcealsTheLoss()
+    public void ConcealLoss_ContinuesTheSound()
     {
         using OpusEncoder encoder = new(Rate, 1, OpusApplication.Audio);
         using OpusDecoder decoder = new(Rate, 1);
@@ -216,8 +216,32 @@ public sealed class CodecTests
             _ = decoder.Decode(packet.AsSpan(0, length), pcm);
         }
 
-        Assert.AreEqual(Frame, decoder.Decode([], pcm));
+        pcm.AsSpan().Clear();
+        decoder.ConcealLoss(pcm);
         Assert.IsGreaterThan(0.01, Rms(pcm), "the concealment continues the tone");
+        decoder.ConcealLoss(Span<float>.Empty);
+        decoder.ConcealLoss(new short[Frame / 8]);
+        decoder.ConcealLoss24(new int[Frame * 10]);
+        Assert.AreEqual(
+            "pcm",
+            Assert
+                .ThrowsExactly<ArgumentException>(() => decoder.ConcealLoss(new float[Frame - 1]))
+                .ParamName
+        );
+    }
+
+    // libopus reads an empty packet as a lost one; here it is a damaged one, so a loss is never concealed by accident.
+    [TestMethod]
+    public void Decode_EmptyPacket_IsRefused()
+    {
+        using OpusDecoder decoder = new(Rate, 1);
+        OpusException empty = Assert.ThrowsExactly<OpusException>(() =>
+            decoder.Decode([], new float[Frame])
+        );
+        Assert.AreEqual(OpusError.InvalidPacket, empty.Error);
+        _ = Assert.ThrowsExactly<OpusException>(() =>
+            decoder.DecodeForwardErrorCorrection([], new short[Frame])
+        );
     }
 
     [TestMethod]

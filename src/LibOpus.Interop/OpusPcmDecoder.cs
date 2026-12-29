@@ -10,7 +10,7 @@ namespace LibOpus.Interop;
 /// </summary>
 /// <remarks>
 /// A decoder keeps state from packet to packet and is used from one thread at a time. Decoding and the controls allocate
-/// nothing. An empty packet is a lost one: the decoder conceals it, as libopus does for a null packet.
+/// nothing. <see cref="ConcealLoss(Span{float})"/> fills in for a packet that never arrived.
 /// </remarks>
 public closed class OpusPcmDecoder : IDisposable
 {
@@ -64,37 +64,72 @@ public closed class OpusPcmDecoder : IDisposable
     private protected CodecState State { get; }
 
     /// <summary>Decodes a packet into float samples, interleaved.</summary>
-    /// <param name="packet">The packet; empty for one that was lost, which is concealed.</param>
+    /// <param name="packet">The packet.</param>
     /// <param name="pcm">
     /// Where the samples go, with room for the packet's duration: <see cref="OpusPacket.MaxSamplesPerChannel"/>
-    /// samples per channel hold any at 48 kHz. For a lost packet, the duration to conceal.
+    /// samples per channel hold any at 48 kHz.
     /// </param>
     /// <returns>The samples per channel written.</returns>
     /// <exception cref="OpusException">The packet is corrupt, or does not fit.</exception>
     public int Decode(ReadOnlySpan<byte> packet, Span<float> pcm) =>
-        Decode(packet, pcm, redundancy: false);
+        Decode(NotEmpty(packet), pcm, redundancy: false);
 
     /// <summary>Decodes a packet into 16-bit samples, interleaved.</summary>
-    /// <param name="packet">The packet; empty for one that was lost, which is concealed.</param>
+    /// <param name="packet">The packet.</param>
     /// <param name="pcm">
     /// Where the samples go, with room for the packet's duration: <see cref="OpusPacket.MaxSamplesPerChannel"/>
-    /// samples per channel hold any at 48 kHz. For a lost packet, the duration to conceal.
+    /// samples per channel hold any at 48 kHz.
     /// </param>
     /// <returns>The samples per channel written.</returns>
     /// <exception cref="OpusException">The packet is corrupt, or does not fit.</exception>
     public int Decode(ReadOnlySpan<byte> packet, Span<short> pcm) =>
-        Decode(packet, pcm, redundancy: false);
+        Decode(NotEmpty(packet), pcm, redundancy: false);
 
     /// <summary>Decodes a packet into 24-bit samples held in 32-bit integers, interleaved.</summary>
-    /// <param name="packet">The packet; empty for one that was lost, which is concealed.</param>
+    /// <param name="packet">The packet.</param>
     /// <param name="pcm">
     /// Where the samples go, with room for the packet's duration: <see cref="OpusPacket.MaxSamplesPerChannel"/>
-    /// samples per channel hold any at 48 kHz. For a lost packet, the duration to conceal.
+    /// samples per channel hold any at 48 kHz.
     /// </param>
     /// <returns>The samples per channel written.</returns>
     /// <exception cref="OpusException">The packet is corrupt, or does not fit.</exception>
     public int Decode24(ReadOnlySpan<byte> packet, Span<int> pcm) =>
-        Decode(packet, pcm, redundancy: false);
+        Decode(NotEmpty(packet), pcm, redundancy: false);
+
+    /// <summary>Fills a gap with float samples that continue the sound before it, fading out over time.</summary>
+    /// <param name="pcm">The gap, interleaved: a multiple of 2.5 ms, as long as the packets that were lost.</param>
+    public void ConcealLoss(Span<float> pcm)
+    {
+        ThrowIfNotLossDuration(pcm.Length);
+        while (!pcm.IsEmpty)
+        {
+            pcm = pcm[(Decode([], pcm, redundancy: false) * Channels)..];
+        }
+    }
+
+    /// <summary>Fills a gap with 16-bit samples that continue the sound before it, fading out over time.</summary>
+    /// <param name="pcm">The gap, interleaved: a multiple of 2.5 ms, as long as the packets that were lost.</param>
+    public void ConcealLoss(Span<short> pcm)
+    {
+        ThrowIfNotLossDuration(pcm.Length);
+        while (!pcm.IsEmpty)
+        {
+            pcm = pcm[(Decode([], pcm, redundancy: false) * Channels)..];
+        }
+    }
+
+    /// <summary>
+    /// Fills a gap with 24-bit samples held in 32-bit integers that continue the sound before it, fading out over time.
+    /// </summary>
+    /// <param name="pcm">The gap, interleaved: a multiple of 2.5 ms, as long as the packets that were lost.</param>
+    public void ConcealLoss24(Span<int> pcm)
+    {
+        ThrowIfNotLossDuration(pcm.Length);
+        while (!pcm.IsEmpty)
+        {
+            pcm = pcm[(Decode([], pcm, redundancy: false) * Channels)..];
+        }
+    }
 
     /// <summary>
     /// Recovers the packet before <paramref name="packet"/>, which was lost, from the in-band forward error
@@ -106,7 +141,7 @@ public closed class OpusPcmDecoder : IDisposable
     /// <returns>The samples per channel written.</returns>
     /// <exception cref="OpusException">The packet is corrupt.</exception>
     public int DecodeForwardErrorCorrection(ReadOnlySpan<byte> packet, Span<float> pcm) =>
-        Decode(packet, pcm, redundancy: true);
+        Decode(NotEmpty(packet), pcm, redundancy: true);
 
     /// <summary>
     /// Recovers the packet before <paramref name="packet"/>, which was lost, from the in-band forward error
@@ -118,7 +153,7 @@ public closed class OpusPcmDecoder : IDisposable
     /// <returns>The samples per channel written.</returns>
     /// <exception cref="OpusException">The packet is corrupt.</exception>
     public int DecodeForwardErrorCorrection(ReadOnlySpan<byte> packet, Span<short> pcm) =>
-        Decode(packet, pcm, redundancy: true);
+        Decode(NotEmpty(packet), pcm, redundancy: true);
 
     /// <summary>
     /// Recovers the packet before <paramref name="packet"/>, which was lost, from the in-band forward error
@@ -130,7 +165,7 @@ public closed class OpusPcmDecoder : IDisposable
     /// <returns>The samples per channel written.</returns>
     /// <exception cref="OpusException">The packet is corrupt.</exception>
     public int DecodeForwardErrorCorrection24(ReadOnlySpan<byte> packet, Span<int> pcm) =>
-        Decode(packet, pcm, redundancy: true);
+        Decode(NotEmpty(packet), pcm, redundancy: true);
 
     /// <summary>
     /// Gives the decoder the weights of libopus's neural features. What they improve depends on
@@ -198,6 +233,10 @@ public closed class OpusPcmDecoder : IDisposable
     /// <summary>Runs a control that gives a value.</summary>
     /// <safety>The state is one of this type's, and the pointer is valid for a value.</safety>
     private protected abstract unsafe int ControlGet(nint state, int request, int* value);
+
+    // libopus takes an empty packet for a lost one, and one that arrived empty is damaged.
+    private static ReadOnlySpan<byte> NotEmpty(ReadOnlySpan<byte> packet) =>
+        packet.IsEmpty ? throw new OpusException(OpusError.InvalidPacket) : packet;
 
     private int Decode(ReadOnlySpan<byte> packet, Span<float> pcm, bool redundancy)
     {
@@ -291,6 +330,15 @@ public closed class OpusPcmDecoder : IDisposable
         {
             // SAFETY: the lease keeps the state alive.
             _ = OpusException.ThrowIfError(ControlSet(state.Pointer, request, value));
+        }
+    }
+
+    // libopus conceals and recovers in whole steps of 2.5 ms.
+    private protected void ThrowIfNotLossDuration(int samples)
+    {
+        if (FrameSize(samples) % (SampleRate / 400) != 0)
+        {
+            throw new ArgumentException("A gap lasts a multiple of 2.5 ms.", "pcm");
         }
     }
 

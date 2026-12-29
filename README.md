@@ -40,8 +40,14 @@ int samples = decoder.Decode(packet.AsSpan(0, length), decoded);
 
 ## Lost packets
 
-Decoding an empty packet conceals a loss. An encoder with in-band forward error correction repeats the last packet's
-speech in the next one, which recovers a single loss:
+A decoder fills a gap with sound that continues what came before it:
+
+```csharp
+decoder.ConcealLoss(decoded.AsSpan(0, 960 * 2)); // one packet of 20 ms
+```
+
+An encoder with in-band forward error correction repeats the last packet's speech in the next one, which recovers a
+single loss:
 
 ```csharp
 encoder.InbandFec = OpusInbandFec.On;
@@ -66,24 +72,14 @@ encoder.PacketLossPercentage = 20; // its share of the bitrate
 
 // Five packets of 20 ms were lost before this one.
 decoder.UseModel(OpusStandardModel.Shared);
-using OpusDeepRedundancyDecoder reader = new(OpusStandardModel.Shared);
-using OpusDeepRedundancy redundancy = new();
-if (reader.Read(packetAfterTheGap, redundancy, maxSamples: 5 * 960, sampleRate: 48_000))
-{
-    for (int lost = 5; lost > 0; lost--)
-    {
-        int offset = lost * 960; // how far before this packet
-        if (offset <= redundancy.AvailableSamples)
-        {
-            decoder.DecodeDeepRedundancy(redundancy, offset, decoded.AsSpan(0, 960 * 2));
-        }
-        else
-        {
-            decoder.Decode([], decoded.AsSpan(0, 960 * 2));
-        }
-    }
-}
+using OpusDeepRedundancyDecoder redundancy = new(OpusStandardModel.Shared, 48_000);
+Span<float> gap = decoded.AsSpan(0, 5 * 960 * 2);
+redundancy.Read(packetAfterTheGap, maxSamples: 5 * 960);
+decoder.DecodeDeepRedundancy(redundancy, gap);
+decoder.Decode(packetAfterTheGap, afterTheGap);
 ```
+
+The part of a gap that lies further back than the redundancy reaches is concealed.
 
 The format of deep redundancy is not final: both sides need the same libopus version, and a decoder of another one skips
 it.

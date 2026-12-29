@@ -144,10 +144,14 @@ double Conceal(byte[][] packets, int complexity)
     {
         bool isLost = i % 10 == 9;
         long start = Stopwatch.GetTimestamp();
-        _ = decoder.Decode(isLost ? [] : packets[i], pcm);
         if (isLost)
         {
+            decoder.ConcealLoss(pcm);
             times.Add(Microseconds(start));
+        }
+        else
+        {
+            _ = decoder.Decode(packets[i], pcm);
         }
     }
 
@@ -159,9 +163,9 @@ double Conceal(byte[][] packets, int complexity)
 {
     const int Gap = 5;
     using OpusDecoder decoder = Decoder(5);
-    using OpusDeepRedundancyDecoder reader = new(model);
-    using OpusDeepRedundancy redundancy = new();
+    using OpusDeepRedundancyDecoder reader = new(model, Rate);
     float[] pcm = new float[Frame];
+    float[] gap = new float[Gap * Frame];
     List<double> reads = [];
     List<double> recoveries = [];
     for (int i = 0; i < packets.Length; i++)
@@ -174,16 +178,14 @@ double Conceal(byte[][] packets, int complexity)
         if (i % 20 == 10 + Gap)
         {
             long start = Stopwatch.GetTimestamp();
-            bool isFound = reader.Read(packets[i], redundancy, Gap * Frame, Rate);
+            bool isFound = reader.Read(packets[i], Gap * Frame);
             reads.Add(Microseconds(start));
-            for (int lost = Gap; isFound && lost > 0; lost--)
+            if (isFound)
             {
-                if (lost * Frame <= redundancy.AvailableSamples)
-                {
-                    start = Stopwatch.GetTimestamp();
-                    _ = decoder.DecodeDeepRedundancy(redundancy, lost * Frame, pcm);
-                    recoveries.Add(Microseconds(start));
-                }
+                start = Stopwatch.GetTimestamp();
+                int recovered = decoder.DecodeDeepRedundancy(reader, gap);
+                recoveries.Add(Microseconds(start) / Gap);
+                Debug.Assert(recovered > 0, "the packet carries redundancy");
             }
         }
 

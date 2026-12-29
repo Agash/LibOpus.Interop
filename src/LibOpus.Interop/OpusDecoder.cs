@@ -1,3 +1,4 @@
+using System.Globalization;
 using static LibOpus.Interop.Native.Opus;
 
 namespace LibOpus.Interop;
@@ -41,106 +42,55 @@ public sealed class OpusDecoder : OpusPcmDecoder
         set => Set(OPUS_SET_IGNORE_EXTENSIONS_REQUEST, value ? 1 : 0);
     }
 
-    /// <summary>Decodes a lost packet's audio from the redundancy of a later one, into float samples.</summary>
-    /// <param name="redundancy">What <see cref="OpusDeepRedundancyDecoder"/> read from the later packet.</param>
-    /// <param name="offset">
-    /// Where to start, in samples per channel at this decoder's rate before the later packet's own audio, at most
-    /// <see cref="OpusDeepRedundancy.AvailableSamples"/>.
-    /// </param>
-    /// <param name="pcm">The duration to decode, a multiple of 2.5 ms.</param>
-    /// <returns>The samples per channel written.</returns>
-    /// <exception cref="OpusException">The redundancy holds nothing, or the duration is not one Opus codes.</exception>
-    public int DecodeDeepRedundancy(OpusDeepRedundancy redundancy, int offset, Span<float> pcm)
+    /// <summary>
+    /// Fills a gap with float samples, from the deep redundancy of the packet after it and, for what lies further back
+    /// than that reaches, with <see cref="OpusPcmDecoder.ConcealLoss(Span{float})"/>.
+    /// </summary>
+    /// <param name="redundancy">What read the packet after the gap, which is itself decoded by the next call.</param>
+    /// <param name="pcm">The gap, interleaved: a multiple of 2.5 ms, as long as the packets that were lost.</param>
+    /// <returns>The samples per channel that came from the redundancy, at the end of the gap.</returns>
+    /// <exception cref="ArgumentException">
+    /// The redundancy is read at another rate, or the gap is no multiple of 2.5 ms.
+    /// </exception>
+    public int DecodeDeepRedundancy(OpusDeepRedundancyDecoder redundancy, Span<float> pcm)
     {
-        ArgumentNullException.ThrowIfNull(redundancy);
-        redundancy.ThrowIfNotReady();
-        int frameSize = FrameSize(pcm.Length);
-        using CodecState.Lease state = State.Use();
-        using CodecState.Lease source = redundancy.State.Use();
-        unsafe
-        {
-            // SAFETY: the leases keep both states alive, the span is pinned, and the length is its own.
-            fixed (float* samples = pcm)
-            {
-                return OpusException.ThrowIfError(
-                    opus_decoder_dred_decode_float(
-                        (Native.OpusDecoder*)state.Pointer,
-                        (Native.OpusDRED*)source.Pointer,
-                        offset,
-                        samples,
-                        frameSize
-                    )
-                );
-            }
-        }
+        int concealed = ConcealedSamples(redundancy, pcm.Length) * Channels;
+        ConcealLoss(pcm[..concealed]);
+        return DecodeRedundancy(redundancy, pcm[concealed..]);
     }
 
-    /// <summary>Decodes a lost packet's audio from the redundancy of a later one, into 16-bit samples.</summary>
-    /// <param name="redundancy">What <see cref="OpusDeepRedundancyDecoder"/> read from the later packet.</param>
-    /// <param name="offset">
-    /// Where to start, in samples per channel at this decoder's rate before the later packet's own audio, at most
-    /// <see cref="OpusDeepRedundancy.AvailableSamples"/>.
-    /// </param>
-    /// <param name="pcm">The duration to decode, a multiple of 2.5 ms.</param>
-    /// <returns>The samples per channel written.</returns>
-    /// <exception cref="OpusException">The redundancy holds nothing, or the duration is not one Opus codes.</exception>
-    public int DecodeDeepRedundancy(OpusDeepRedundancy redundancy, int offset, Span<short> pcm)
+    /// <summary>
+    /// Fills a gap with 16-bit samples, from the deep redundancy of the packet after it and, for what lies further back
+    /// than that reaches, with <see cref="OpusPcmDecoder.ConcealLoss(Span{short})"/>.
+    /// </summary>
+    /// <param name="redundancy">What read the packet after the gap, which is itself decoded by the next call.</param>
+    /// <param name="pcm">The gap, interleaved: a multiple of 2.5 ms, as long as the packets that were lost.</param>
+    /// <returns>The samples per channel that came from the redundancy, at the end of the gap.</returns>
+    /// <exception cref="ArgumentException">
+    /// The redundancy is read at another rate, or the gap is no multiple of 2.5 ms.
+    /// </exception>
+    public int DecodeDeepRedundancy(OpusDeepRedundancyDecoder redundancy, Span<short> pcm)
     {
-        ArgumentNullException.ThrowIfNull(redundancy);
-        redundancy.ThrowIfNotReady();
-        int frameSize = FrameSize(pcm.Length);
-        using CodecState.Lease state = State.Use();
-        using CodecState.Lease source = redundancy.State.Use();
-        unsafe
-        {
-            // SAFETY: the leases keep both states alive, the span is pinned, and the length is its own.
-            fixed (short* samples = pcm)
-            {
-                return OpusException.ThrowIfError(
-                    opus_decoder_dred_decode(
-                        (Native.OpusDecoder*)state.Pointer,
-                        (Native.OpusDRED*)source.Pointer,
-                        offset,
-                        samples,
-                        frameSize
-                    )
-                );
-            }
-        }
+        int concealed = ConcealedSamples(redundancy, pcm.Length) * Channels;
+        ConcealLoss(pcm[..concealed]);
+        return DecodeRedundancy(redundancy, pcm[concealed..]);
     }
 
-    /// <summary>Decodes a lost packet's audio from the redundancy of a later one, into 24-bit samples held in 32-bit integers.</summary>
-    /// <param name="redundancy">What <see cref="OpusDeepRedundancyDecoder"/> read from the later packet.</param>
-    /// <param name="offset">
-    /// Where to start, in samples per channel at this decoder's rate before the later packet's own audio, at most
-    /// <see cref="OpusDeepRedundancy.AvailableSamples"/>.
-    /// </param>
-    /// <param name="pcm">The duration to decode, a multiple of 2.5 ms.</param>
-    /// <returns>The samples per channel written.</returns>
-    /// <exception cref="OpusException">The redundancy holds nothing, or the duration is not one Opus codes.</exception>
-    public int DecodeDeepRedundancy24(OpusDeepRedundancy redundancy, int offset, Span<int> pcm)
+    /// <summary>
+    /// Fills a gap with 24-bit samples held in 32-bit integers, from the deep redundancy of the packet after it and, for what lies further back
+    /// than that reaches, with <see cref="OpusPcmDecoder.ConcealLoss24(Span{int})"/>.
+    /// </summary>
+    /// <param name="redundancy">What read the packet after the gap, which is itself decoded by the next call.</param>
+    /// <param name="pcm">The gap, interleaved: a multiple of 2.5 ms, as long as the packets that were lost.</param>
+    /// <returns>The samples per channel that came from the redundancy, at the end of the gap.</returns>
+    /// <exception cref="ArgumentException">
+    /// The redundancy is read at another rate, or the gap is no multiple of 2.5 ms.
+    /// </exception>
+    public int DecodeDeepRedundancy24(OpusDeepRedundancyDecoder redundancy, Span<int> pcm)
     {
-        ArgumentNullException.ThrowIfNull(redundancy);
-        redundancy.ThrowIfNotReady();
-        int frameSize = FrameSize(pcm.Length);
-        using CodecState.Lease state = State.Use();
-        using CodecState.Lease source = redundancy.State.Use();
-        unsafe
-        {
-            // SAFETY: the leases keep both states alive, the span is pinned, and the length is its own.
-            fixed (int* samples = pcm)
-            {
-                return OpusException.ThrowIfError(
-                    opus_decoder_dred_decode24(
-                        (Native.OpusDecoder*)state.Pointer,
-                        (Native.OpusDRED*)source.Pointer,
-                        offset,
-                        samples,
-                        frameSize
-                    )
-                );
-            }
-        }
+        int concealed = ConcealedSamples(redundancy, pcm.Length) * Channels;
+        ConcealLoss24(pcm[..concealed]);
+        return DecodeRedundancy(redundancy, pcm[concealed..]);
     }
 
     /// <summary>The samples per channel a packet decodes to at this decoder's rate.</summary>
@@ -240,6 +190,96 @@ public sealed class OpusDecoder : OpusPcmDecoder
         {
             // SAFETY: the state is a decoder made in Create, freed once by its handle.
             opus_decoder_destroy((Native.OpusDecoder*)state);
+        }
+    }
+
+    // How much of a gap lies further back than the redundancy reaches, in whole steps of 2.5 ms.
+    private int ConcealedSamples(OpusDeepRedundancyDecoder redundancy, int samples)
+    {
+        ArgumentNullException.ThrowIfNull(redundancy);
+        ThrowIfNotLossDuration(samples);
+        if (redundancy.SampleRate != SampleRate)
+        {
+            throw new ArgumentException(
+                string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"The redundancy is read at {redundancy.SampleRate} Hz and this decoder runs at {SampleRate} Hz."
+                ),
+                nameof(redundancy)
+            );
+        }
+
+        int step = SampleRate / 400;
+        int gap = FrameSize(samples);
+        return gap - Math.Min(gap, redundancy.AvailableSamples / step * step);
+    }
+
+    private int DecodeRedundancy<T>(OpusDeepRedundancyDecoder redundancy, Span<T> pcm)
+        where T : unmanaged
+    {
+        int samples = FrameSize(pcm.Length);
+        if (samples == 0)
+        {
+            return 0;
+        }
+
+        using CodecState.Lease state = State.Use();
+        using CodecState.Lease source = redundancy.Process();
+        for (int left = samples; left > 0; )
+        {
+            // 20 ms at a time, the usual packet, each placed by its distance from the packet after the gap.
+            int frameSize = Math.Min(left, SampleRate / 50);
+            unsafe
+            {
+                // SAFETY: the leases keep both states alive, and the span is pinned and holds what is left.
+                fixed (T* target = pcm[((samples - left) * Channels)..])
+                {
+                    _ = OpusException.ThrowIfError(
+                        DecodeRedundancy(
+                            (Native.OpusDecoder*)state.Pointer,
+                            (Native.OpusDRED*)source.Pointer,
+                            left,
+                            target,
+                            frameSize
+                        )
+                    );
+                }
+            }
+
+            left -= frameSize;
+        }
+
+        return samples;
+    }
+
+    /// <summary>Calls libopus's function for the kind of sample.</summary>
+    /// <safety>The states are alive, and the target holds the frame.</safety>
+    private static unsafe int DecodeRedundancy<T>(
+        Native.OpusDecoder* state,
+        Native.OpusDRED* source,
+        int offset,
+        T* target,
+        int frameSize
+    )
+        where T : unmanaged
+    {
+        // SAFETY: the caller's contract is that of libopus, and the pointer is cast to its own type.
+        unsafe
+        {
+            if (typeof(T) == typeof(float))
+            {
+                return opus_decoder_dred_decode_float(
+                    state,
+                    source,
+                    offset,
+                    (float*)target,
+                    frameSize
+                );
+            }
+
+            return typeof(T) == typeof(short)
+                ? opus_decoder_dred_decode(state, source, offset, (short*)target, frameSize)
+                : opus_decoder_dred_decode24(state, source, offset, (int*)target, frameSize);
         }
     }
 }

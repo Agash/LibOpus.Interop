@@ -156,7 +156,12 @@ public sealed class MultistreamTests
             decoder.Decode24(packet.AsSpan(0, encoder.Encode24(pcm24, packet)), pcm24)
         );
         Assert.AreEqual(encoder.FinalRange, decoder.FinalRange);
-        Assert.AreEqual(Frame, decoder.Decode([], pcm16));
+
+        // libopus conceals at most 120 ms of several streams at once.
+        short[] gap = new short[10 * Frame * 6];
+        gap.AsSpan().Fill(short.MaxValue);
+        decoder.ConcealLoss(gap);
+        Assert.IsFalse(gap.Contains(short.MaxValue), "the whole gap is filled");
     }
 
     [TestMethod]

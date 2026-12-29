@@ -9,6 +9,7 @@
 | `new OggOpusWriter(output, channels, inputSampleRate, preSkip)` | `new OggOpusWriter(output, OggOpusHeader.For(encoder, inputSampleRate))` |
 | `OggOpusWriter.Finish(sampleCount48k:)` | `Finish(sampleCount:)` |
 | `using LibOpus.Interop;` for the Ogg types | `using LibOpus.Interop.Ogg;` |
+| `Decode([], pcm)` for a lost packet | `ConcealLoss(pcm)`, for gaps of any length; an empty packet is refused as damaged |
 | A packet buffer of `OpusPacket.MaxFrameBytes` | `encoder.MaxPacketBytes`, which also holds packets of several frames |
 
 Code that takes any encoder or decoder can take `OpusPcmEncoder` or `OpusPcmDecoder`, the bases of all of them.

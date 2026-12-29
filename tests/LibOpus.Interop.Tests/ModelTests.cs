@@ -27,28 +27,18 @@ public sealed class ModelTests(TestContext context)
         decoder.UseModel(OpusStandardModel.Shared);
         _ = DecodeAll(decoder, packets[..60]);
 
-        using OpusDeepRedundancyDecoder reader = new(OpusStandardModel.Shared);
-        using OpusDeepRedundancy redundancy = new();
+        using OpusDeepRedundancyDecoder reader = new(OpusStandardModel.Shared, Rate);
         byte[] next = packets[60 + Lost];
-        Assert.IsTrue(reader.Read(next, redundancy, Lost * Frame, Rate));
-        Assert.IsGreaterThanOrEqualTo(Lost * Frame, redundancy.AvailableSamples);
+        Assert.IsTrue(reader.Read(next, Lost * Frame));
+        Assert.IsGreaterThanOrEqualTo(Lost * Frame, reader.AvailableSamples);
         float[] recovered = new float[Lost * Frame];
-        for (int f = 0; f < Lost; f++)
-        {
-            Assert.AreEqual(
-                Frame,
-                decoder.DecodeDeepRedundancy(
-                    redundancy,
-                    (Lost - f) * Frame,
-                    recovered.AsSpan(f * Frame, Frame)
-                )
-            );
-        }
+        Assert.AreEqual(Lost * Frame, decoder.DecodeDeepRedundancy(reader, recovered));
 
         // The redundancy carries the sound, not the waveform: what is compared is how loud each frame is.
         using OpusDecoder concealing = new(Rate, 1) { Complexity = 0 };
         _ = DecodeAll(concealing, packets[..60]);
-        float[] concealed = DecodeAll(concealing, Enumerable.Repeat<byte[]>([], Lost));
+        float[] concealed = new float[Lost * Frame];
+        concealing.ConcealLoss(concealed);
         float[] original = voice[(60 * Frame)..((60 + Lost) * Frame)];
         double withRedundancy = LevelError(original, recovered);
         double without = LevelError(original, concealed);
@@ -63,37 +53,86 @@ public sealed class ModelTests(TestContext context)
     }
 
     [TestMethod]
-    public void DeepRedundancy_ProcessedLater_DecodesInEveryFormat()
+    public void DeepRedundancy_GapLongerThanItReaches_ConcealsTheStart()
     {
-        using OpusEncoder encoder = new(Rate, 1, OpusApplication.Voip)
+        using OpusEncoder encoder = new(Rate, 2, OpusApplication.Voip)
         {
             Bitrate = 48_000,
             PacketLossPercentage = 30,
             DeepRedundancy = TimeSpan.FromMilliseconds(400),
         };
         encoder.UseModel(OpusStandardModel.Shared);
-        byte[][] packets = EncodeAll(encoder, Voice(frames: 40));
-        using OpusDecoder decoder = new(Rate, 1);
+        float[] voice = Voice(frames: 40);
+        byte[][] packets = EncodeAll(
+            encoder,
+            [.. voice.SelectMany(sample => new[] { sample, sample })]
+        );
+        using OpusDecoder decoder = new(Rate, 2);
         decoder.UseModel(OpusStandardModel.Shared);
         _ = DecodeAll(decoder, packets[..30]);
 
-        using OpusDeepRedundancyDecoder reader = new(OpusStandardModel.Shared);
-        using OpusDeepRedundancy redundancy = new();
-        _ = Assert.ThrowsExactly<OpusException>(() => reader.Process(redundancy));
-        Assert.IsTrue(reader.Read(packets[33], redundancy, 3 * Frame, Rate, deferProcessing: true));
-        _ = Assert.ThrowsExactly<InvalidOperationException>(() =>
-            decoder.DecodeDeepRedundancy(redundancy, Frame, new float[Frame])
-        );
-        reader.Process(redundancy);
+        using OpusDeepRedundancyDecoder reader = new(OpusStandardModel.Shared, Rate);
+        Assert.IsTrue(reader.Read(packets[33], 3 * Frame));
+        int reached = reader.AvailableSamples / (Rate / 400) * (Rate / 400);
+        Assert.IsGreaterThanOrEqualTo(3 * Frame, reached);
+        float[] gap = new float[(reached + Frame) * 2];
+        gap.AsSpan().Fill(float.NaN);
+        Assert.AreEqual(reached, decoder.DecodeDeepRedundancy(reader, gap));
+        Assert.DoesNotContain(float.IsNaN, gap, "the whole gap is filled");
+        Assert.AreEqual(3 * Frame, decoder.DecodeDeepRedundancy(reader, new short[3 * Frame * 2]));
+        Assert.AreEqual(Frame, decoder.DecodeDeepRedundancy24(reader, new int[Frame * 2]));
+        Assert.AreEqual(0, decoder.DecodeDeepRedundancy(reader, Array.Empty<float>()));
+        Assert.AreEqual(Frame, decoder.Decode(packets[33], new float[Frame * 2]));
+    }
+
+    // libopus alone falls up to 40 ms short of some gaps, and the oldest lost packet would be concealed for nothing.
+    [TestMethod]
+    [DataRow(1)]
+    [DataRow(2)]
+    [DataRow(3)]
+    [DataRow(5)]
+    [DataRow(8)]
+    [DataRow(11)]
+    public void DeepRedundancy_Read_ReachesTheWholeGap(int lost)
+    {
+        using OpusEncoder encoder = new(Rate, 1, OpusApplication.Voip)
+        {
+            Bitrate = 64_000,
+            PacketLossPercentage = 30,
+            DeepRedundancy = TimeSpan.FromSeconds(1),
+        };
+        encoder.UseModel(OpusStandardModel.Shared);
+        using OpusDeepRedundancyDecoder reader = new(OpusStandardModel.Shared, Rate);
+        foreach (byte[] packet in EncodeAll(encoder, Voice(frames: 80)).Skip(60))
+        {
+            Assert.IsTrue(reader.Read(packet, lost * Frame));
+            Assert.IsGreaterThanOrEqualTo(lost * Frame, reader.AvailableSamples);
+        }
+    }
+
+    [TestMethod]
+    public void DeepRedundancy_OtherRateOrUnevenGap_IsRefused()
+    {
+        using OpusDecoder decoder = new(Rate, 1);
+        using OpusDeepRedundancyDecoder slower = new(OpusStandardModel.Shared, 16_000);
+        using OpusDeepRedundancyDecoder reader = new(OpusStandardModel.Shared, Rate);
         Assert.AreEqual(
-            Frame,
-            decoder.DecodeDeepRedundancy(redundancy, 3 * Frame, new float[Frame])
+            "redundancy",
+            Assert
+                .ThrowsExactly<ArgumentException>(() =>
+                    decoder.DecodeDeepRedundancy(slower, new float[Frame])
+                )
+                .ParamName
         );
         Assert.AreEqual(
-            Frame,
-            decoder.DecodeDeepRedundancy(redundancy, 2 * Frame, new short[Frame])
+            "pcm",
+            Assert
+                .ThrowsExactly<ArgumentException>(() =>
+                    decoder.DecodeDeepRedundancy(reader, new float[Frame - 1])
+                )
+                .ParamName
         );
-        Assert.AreEqual(Frame, decoder.DecodeDeepRedundancy24(redundancy, Frame, new int[Frame]));
+        _ = Assert.ThrowsExactly<OpusException>(() => reader.Read([], Frame));
     }
 
     [TestMethod]
@@ -105,10 +144,11 @@ public sealed class ModelTests(TestContext context)
             DeepRedundancy = TimeSpan.FromSeconds(1),
         };
         byte[][] packets = EncodeAll(encoder, Voice(frames: 30));
-        using OpusDeepRedundancyDecoder reader = new(OpusStandardModel.Shared);
-        using OpusDeepRedundancy redundancy = new();
-        Assert.IsFalse(reader.Read(packets[^1], redundancy, Rate, Rate));
-        Assert.AreEqual(0, redundancy.AvailableSamples);
+        using OpusDeepRedundancyDecoder reader = new(OpusStandardModel.Shared, Rate);
+        Assert.IsFalse(reader.Read(packets[^1], Rate));
+        Assert.AreEqual(0, reader.AvailableSamples);
+        using OpusDecoder decoder = new(Rate, 1);
+        Assert.AreEqual(0, decoder.DecodeDeepRedundancy(reader, new float[Frame]));
     }
 
     [TestMethod]
@@ -224,7 +264,7 @@ public sealed class ModelTests(TestContext context)
         _ = Assert.ThrowsExactly<OpusException>(() => encoder.UseModel(partial));
         using OpusDecoder decoder = new(Rate, 1);
         _ = Assert.ThrowsExactly<OpusException>(() => decoder.UseModel(partial));
-        _ = Assert.ThrowsExactly<OpusException>(() => new OpusDeepRedundancyDecoder(partial));
+        _ = Assert.ThrowsExactly<OpusException>(() => new OpusDeepRedundancyDecoder(partial, Rate));
         Assert.AreEqual(
             Frame,
             decoder.Decode(EncodeAll(encoder, Tone(1, frames: 1))[0], new float[Frame])

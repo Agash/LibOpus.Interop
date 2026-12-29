@@ -36,6 +36,13 @@ OPUS_EXPORT int opus_interop_projection_decoder_ctl_get(OpusProjectionDecoder *s
 /* OPUS_MULTISTREAM_GET_*_STATE: a stream index and where its state goes. */
 OPUS_EXPORT int opus_interop_multistream_encoder_ctl_get_state(OpusMSEncoder *st, int request, opus_int32 stream, OpusEncoder **state) { return opus_multistream_encoder_ctl(st, request, stream, state); }
 OPUS_EXPORT int opus_interop_multistream_decoder_ctl_get_state(OpusMSDecoder *st, int request, opus_int32 stream, OpusDecoder **state) { return opus_multistream_decoder_ctl(st, request, stream, state); }
+OPUS_EXPORT int opus_interop_projection_encoder_ctl_get_state(OpusProjectionEncoder *st, int request, opus_int32 stream, OpusEncoder **state) { return opus_projection_encoder_ctl(st, request, stream, state); }
+OPUS_EXPORT int opus_interop_projection_decoder_ctl_get_state(OpusProjectionDecoder *st, int request, opus_int32 stream, OpusDecoder **state) { return opus_projection_decoder_ctl(st, request, stream, state); }
+
+/* OPUS_SET_DNN_BLOB: the weights, which stay in use after the call, and their size. */
+OPUS_EXPORT int opus_interop_encoder_ctl_set_blob(OpusEncoder *st, int request, const unsigned char *data, opus_int32 size) { return opus_encoder_ctl(st, request, data, size); }
+OPUS_EXPORT int opus_interop_decoder_ctl_set_blob(OpusDecoder *st, int request, const unsigned char *data, opus_int32 size) { return opus_decoder_ctl(st, request, data, size); }
+OPUS_EXPORT int opus_interop_dred_decoder_ctl_set_blob(OpusDREDDecoder *st, int request, const unsigned char *data, opus_int32 size) { return opus_dred_decoder_ctl(st, request, data, size); }
 
 /* OPUS_PROJECTION_GET_DEMIXING_MATRIX: where the matrix goes and its size. */
 OPUS_EXPORT int opus_interop_projection_encoder_ctl_get_matrix(OpusProjectionEncoder *st, int request, unsigned char *matrix, opus_int32 size) { return opus_projection_encoder_ctl(st, request, matrix, size); }

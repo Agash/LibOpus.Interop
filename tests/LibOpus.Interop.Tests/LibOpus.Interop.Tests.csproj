@@ -1,9 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <RootNamespace>LibOpus.Interop.Tests</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\LibOpus.Interop\LibOpus.Interop.csproj" />
+    <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
+    <PackageReference Include="MSTest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/LibOpus.Interop/LibOpus.Interop.csproj" />
+    <ProjectReference Include="../../src/LibOpus.Interop.Model/LibOpus.Interop.Model.csproj" />
   </ItemGroup>
 </Project>

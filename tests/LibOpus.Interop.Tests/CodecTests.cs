@@ -1,11 +1,11 @@
+using System.Globalization;
+using static LibOpus.Interop.Tests.Signals;
+
 namespace LibOpus.Interop.Tests;
 
 [TestClass]
 public sealed class CodecTests
 {
-    private const int Rate = 48_000;
-    private const int Frame = 960; // 20 ms
-
     [TestMethod]
     public void Version_IsThePinnedLibopus() =>
         Assert.AreEqual("libopus 1.6.1", OpusLibrary.Version);
@@ -36,7 +36,11 @@ public sealed class CodecTests
 
         // The decoder's output trails the input by the encoder's lookahead.
         double correlation = Correlation(source, decoded, encoder.Lookahead * channels, channels);
-        Assert.IsGreaterThan(0.99, correlation, $"correlation {correlation}");
+        Assert.IsGreaterThan(
+            0.99,
+            correlation,
+            string.Create(CultureInfo.InvariantCulture, $"correlation {correlation}")
+        );
     }
 
     [TestMethod]
@@ -181,8 +185,9 @@ public sealed class CodecTests
             packets[f] = packet[..length];
         }
 
-        Assert.IsTrue(
-            packets.Skip(5).Any(static p => OpusPacket.HasForwardErrorCorrection(p)),
+        Assert.Contains(
+            static p => OpusPacket.HasForwardErrorCorrection(p),
+            packets.Skip(5),
             "packets carry redundancy for the one before"
         );
         float[] pcm = new float[Frame];
@@ -365,7 +370,7 @@ public sealed class CodecTests
     {
         OpusException error = new(OpusError.InvalidPacket);
         Assert.AreEqual(OpusError.InvalidPacket, error.Error);
-        StringAssert.Contains(error.Message, "corrupted");
+        Assert.Contains("corrupted", error.Message, StringComparison.Ordinal);
         Assert.AreEqual(OpusError.InternalError, new OpusException().Error);
         Assert.AreEqual("why", new OpusException("why").Message);
         InvalidOperationException cause = new();
@@ -401,50 +406,4 @@ public sealed class CodecTests
         decoder.Dispose();
         _ = Assert.ThrowsExactly<ObjectDisposedException>(() => decoder.Gain);
     }
-
-    private static float[] Tone(int channels, int frames, double frequency = 440)
-    {
-        float[] samples = new float[frames * Frame * channels];
-        for (int i = 0; i < frames * Frame; i++)
-        {
-            float value = (float)(0.4 * Math.Sin(2 * Math.PI * frequency * i / Rate));
-            for (int c = 0; c < channels; c++)
-            {
-                samples[(i * channels) + c] = value;
-            }
-        }
-
-        return samples;
-    }
-
-    private static float[] Noise(int frames)
-    {
-        Random random = new(7);
-        return
-        [
-            .. Enumerable
-                .Range(0, frames * Frame)
-                .Select(_ => (float)((random.NextDouble() * 2) - 1) * 0.5f),
-        ];
-    }
-
-    // The correlation of the source with the decoded signal shifted back by the delay, past the first
-    // frame, where the encoder is still settling.
-    private static double Correlation(float[] source, float[] decoded, int delay, int channels)
-    {
-        double sum = 0;
-        double a = 0;
-        double b = 0;
-        for (int i = Frame * channels; i + delay < decoded.Length; i++)
-        {
-            sum += source[i] * decoded[i + delay];
-            a += source[i] * source[i];
-            b += decoded[i + delay] * decoded[i + delay];
-        }
-
-        return sum / Math.Sqrt(a * b);
-    }
-
-    private static double Rms(float[] samples) =>
-        Math.Sqrt(samples.Sum(static s => (double)s * s) / samples.Length);
 }

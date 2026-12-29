@@ -1,9 +1,9 @@
+using System.Globalization;
 using LibOpus.Interop;
 
 // Encodes and decodes a second of a stereo tone, as a Native AOT program, and fails unless the decoder
 // reproduces the encoder's range coder state for every packet: what CI runs to show the bindings work
 // compiled ahead of time on each platform.
-
 const int Rate = 48_000;
 const int Frame = 960;
 using OpusEncoder encoder = new(Rate, 2, OpusApplication.Audio) { Bitrate = 96_000 };
@@ -26,7 +26,9 @@ for (int f = 0; f < 50; f++)
         || decoder.FinalRange != encoder.FinalRange
     )
     {
-        Console.Error.WriteLine($"Frame {f} did not decode as it was encoded.");
+        Console.Error.WriteLine(
+            $"Frame {f.ToString(CultureInfo.InvariantCulture)} did not decode as it was encoded."
+        );
         return 1;
     }
 }

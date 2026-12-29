@@ -1,0 +1,32 @@
+<Project>
+  <!-- A Native AOT program gets libopus linked into its executable. LibOpusStaticLink=false keeps the shared library. -->
+  <PropertyGroup>
+    <LibOpusStaticDirectory Condition="'$(LibOpusStaticDirectory)' == ''"
+      >$(MSBuildThisFileDirectory)../static/</LibOpusStaticDirectory>
+    <_LibOpusStaticFile Condition="$(RuntimeIdentifier.StartsWith('win'))"
+      >$(LibOpusStaticDirectory)$(RuntimeIdentifier)/opus-interop.lib</_LibOpusStaticFile>
+    <_LibOpusStaticFile Condition="'$(_LibOpusStaticFile)' == ''"
+      >$(LibOpusStaticDirectory)$(RuntimeIdentifier)/libopus-interop.a</_LibOpusStaticFile>
+    <_LibOpusLinked
+      Condition="'$(PublishAot)' == 'true' and '$(LibOpusStaticLink)' != 'false' and Exists('$(_LibOpusStaticFile)')"
+      >true</_LibOpusLinked>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(_LibOpusLinked)' == 'true'">
+    <DirectPInvoke Include="opus-interop" />
+    <NativeLibrary Include="$(_LibOpusStaticFile)" />
+  </ItemGroup>
+
+  <Target
+    Name="LeaveOutSharedLibOpus"
+    AfterTargets="ComputeResolvedFilesToPublishList"
+    Condition="'$(_LibOpusLinked)' == 'true'"
+  >
+    <ItemGroup>
+      <ResolvedFileToPublish
+        Remove="@(ResolvedFileToPublish)"
+        Condition="'%(Filename)' == 'opus-interop' or '%(Filename)' == 'libopus-interop'"
+      />
+    </ItemGroup>
+  </Target>
+</Project>

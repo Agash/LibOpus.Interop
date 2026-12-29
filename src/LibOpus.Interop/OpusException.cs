@@ -33,6 +33,11 @@ public sealed class OpusException : Exception
     internal static int ThrowIfError(int result) =>
         result < 0 ? throw new OpusException((OpusError)result) : result;
 
-    private static unsafe string Describe(OpusError error) =>
-        $"libopus: {Marshal.PtrToStringUTF8((nint)Opus.opus_strerror((int)error))} ({error}).";
+    private static string Describe(OpusError error)
+    {
+        unsafe
+        {
+            return $"libopus: {Marshal.PtrToStringUTF8((nint)Opus.opus_strerror((int)error))} ({error}).";
+        }
+    }
 }

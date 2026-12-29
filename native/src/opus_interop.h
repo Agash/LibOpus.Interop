@@ -33,6 +33,11 @@ OPUS_EXPORT int opus_interop_projection_encoder_ctl_get(OpusProjectionEncoder *s
 OPUS_EXPORT int opus_interop_projection_decoder_ctl_get(OpusProjectionDecoder *st, int request, opus_int32 *value);
 OPUS_EXPORT int opus_interop_multistream_encoder_ctl_get_state(OpusMSEncoder *st, int request, opus_int32 stream, OpusEncoder **state);
 OPUS_EXPORT int opus_interop_multistream_decoder_ctl_get_state(OpusMSDecoder *st, int request, opus_int32 stream, OpusDecoder **state);
+OPUS_EXPORT int opus_interop_projection_encoder_ctl_get_state(OpusProjectionEncoder *st, int request, opus_int32 stream, OpusEncoder **state);
+OPUS_EXPORT int opus_interop_projection_decoder_ctl_get_state(OpusProjectionDecoder *st, int request, opus_int32 stream, OpusDecoder **state);
+OPUS_EXPORT int opus_interop_encoder_ctl_set_blob(OpusEncoder *st, int request, const unsigned char *data, opus_int32 size);
+OPUS_EXPORT int opus_interop_decoder_ctl_set_blob(OpusDecoder *st, int request, const unsigned char *data, opus_int32 size);
+OPUS_EXPORT int opus_interop_dred_decoder_ctl_set_blob(OpusDREDDecoder *st, int request, const unsigned char *data, opus_int32 size);
 OPUS_EXPORT int opus_interop_projection_encoder_ctl_get_matrix(OpusProjectionEncoder *st, int request, unsigned char *matrix, opus_int32 size);
 
 #ifdef __cplusplus

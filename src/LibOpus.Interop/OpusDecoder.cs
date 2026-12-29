@@ -1,234 +1,233 @@
-using LibOpus.Interop.Interop;
 using static LibOpus.Interop.Native.Opus;
 
 namespace LibOpus.Interop;
 
 /// <summary>
-/// An Opus decoder (libopus <c>OpusDecoder</c>): packets in, PCM out, with loss concealment for packets
-/// that never arrived and recovery from the in-band forward error correction of the next one.
+/// An Opus decoder (libopus <c>OpusDecoder</c>) for mono or stereo: packets in, PCM out. Any packet decodes at any rate
+/// and either channel count.
 /// </summary>
-/// <remarks>
-/// A decoder keeps state from packet to packet and is used from one thread at a time. Decoding and the
-/// controls allocate nothing. An empty packet is a lost one: the decoder conceals it, as libopus does
-/// for a null packet.
-/// </remarks>
-public sealed unsafe class OpusDecoder : IDisposable
+public sealed class OpusDecoder : OpusPcmDecoder
 {
-    private readonly SafeDecoderHandle _handle;
-
-    /// <summary>A decoder.</summary>
-    /// <param name="sampleRate">The output's rate: 8000, 12000, 16000, 24000 or 48000 Hz.</param>
+    /// <summary>Creates a decoder.</summary>
+    /// <param name="sampleRate">
+    /// The output's rate: 8000, 12000, 16000, 24000, 48000 or 96000 Hz, whatever the encoder's was.
+    /// </param>
     /// <param name="channels">1 or 2.</param>
     /// <exception cref="OpusException">libopus refused the arguments.</exception>
     public OpusDecoder(int sampleRate, int channels)
-    {
-        CheckFormat(sampleRate, channels);
-        _handle = SafeDecoderHandle.Create(sampleRate, channels);
-        SampleRate = sampleRate;
-        Channels = channels;
-    }
+        : base(Create(sampleRate, channels), sampleRate, channels) { }
 
-    /// <summary>The output's sample rate.</summary>
-    public int SampleRate { get; }
-
-    /// <summary>The output's channels.</summary>
-    public int Channels { get; }
-
-    /// <summary>The gain applied to the output, in Q8 dB units (256 is 1 dB), -32768 to 32767.</summary>
-    public int Gain
-    {
-        get => Get(OPUS_GET_GAIN_REQUEST);
-        set => Set(OPUS_SET_GAIN_REQUEST, value);
-    }
-
-    /// <summary>Whether CELT's phase inversion for stereo is undone, which helps downmixing to mono.</summary>
-    public bool PhaseInversionDisabled
-    {
-        get => Get(OPUS_GET_PHASE_INVERSION_DISABLED_REQUEST) != 0;
-        set => Set(OPUS_SET_PHASE_INVERSION_DISABLED_REQUEST, value ? 1 : 0);
-    }
-
-    /// <summary>The bandpass of the last packet decoded.</summary>
-    public OpusBandwidth Bandwidth => (OpusBandwidth)Get(OPUS_GET_BANDWIDTH_REQUEST);
-
-    /// <summary>The samples per channel the last packet decoded to.</summary>
-    public int LastPacketDuration => Get(OPUS_GET_LAST_PACKET_DURATION_REQUEST);
+    // One stream inside a multistream decoder.
+    internal OpusDecoder(CodecState state, int sampleRate, int channels)
+        : base(state, sampleRate, channels) { }
 
     /// <summary>The pitch period of the last frame, in samples at 48 kHz; 0 for unvoiced audio.</summary>
     public int Pitch => Get(OPUS_GET_PITCH_REQUEST);
 
-    /// <summary>The range coder's final state for the last packet, which matches the encoder's.</summary>
-    public uint FinalRange => (uint)Get(OPUS_GET_FINAL_RANGE_REQUEST);
-
-    /// <summary>Decodes a packet into float samples, interleaved.</summary>
-    /// <param name="packet">The packet; empty for one that was lost, which is concealed.</param>
-    /// <param name="pcm">
-    /// Where the samples go, with room for the packet's duration: <see cref="OpusPacket.MaxSamplesPerChannel"/>
-    /// samples per channel hold any. For a lost packet, the duration to conceal.
-    /// </param>
-    /// <returns>The samples per channel written.</returns>
-    /// <exception cref="OpusException">The packet is corrupt, or does not fit.</exception>
-    public int Decode(ReadOnlySpan<byte> packet, Span<float> pcm) =>
-        Decode(packet, pcm, fec: false);
-
-    /// <summary>Decodes a packet into 16-bit samples, interleaved.</summary>
-    /// <param name="packet">The packet; empty for one that was lost, which is concealed.</param>
-    /// <param name="pcm">
-    /// Where the samples go, with room for the packet's duration. For a lost packet, the duration to
-    /// conceal.
-    /// </param>
-    /// <returns>The samples per channel written.</returns>
-    /// <exception cref="OpusException">The packet is corrupt, or does not fit.</exception>
-    public int Decode(ReadOnlySpan<byte> packet, Span<short> pcm) =>
-        Decode(packet, pcm, fec: false);
-
-    /// <summary>Decodes a packet into 24-bit samples held in 32-bit integers, interleaved.</summary>
-    /// <param name="packet">The packet; empty for one that was lost, which is concealed.</param>
-    /// <param name="pcm">
-    /// Where the samples go, with room for the packet's duration. For a lost packet, the duration to
-    /// conceal.
-    /// </param>
-    /// <returns>The samples per channel written.</returns>
-    /// <exception cref="OpusException">The packet is corrupt, or does not fit.</exception>
-    public int Decode24(ReadOnlySpan<byte> packet, Span<int> pcm) =>
-        Decode(packet, pcm, fec: false);
-
     /// <summary>
-    /// Recovers the packet before <paramref name="packet"/>, which was lost, from the in-band forward error
-    /// correction <paramref name="packet"/> carries, into float samples. Without any, the loss is
-    /// concealed. <paramref name="packet"/> itself is decoded by the next call.
+    /// Whether speech coded at 8 kHz of bandpass or less at 48 kHz output is extended to the full band. It needs an
+    /// <see cref="OpusModel"/> and a <see cref="OpusPcmDecoder.Complexity"/> of 4 or more.
     /// </summary>
-    /// <param name="packet">The packet after the lost one.</param>
-    /// <param name="pcm">Exactly the lost packet's duration.</param>
-    /// <returns>The samples per channel written.</returns>
-    /// <exception cref="OpusException">The packet is corrupt.</exception>
-    public int DecodeForwardErrorCorrection(ReadOnlySpan<byte> packet, Span<float> pcm) =>
-        Decode(packet, pcm, fec: true);
+    public bool BandwidthExtension
+    {
+        get => Get(OPUS_GET_OSCE_BWE_REQUEST) != 0;
+        set => Set(OPUS_SET_OSCE_BWE_REQUEST, value ? 1 : 0);
+    }
 
-    /// <summary>
-    /// Recovers the packet before <paramref name="packet"/>, which was lost, from the forward error
-    /// correction it carries, into 16-bit samples.
-    /// </summary>
-    /// <param name="packet">The packet after the lost one.</param>
-    /// <param name="pcm">Exactly the lost packet's duration.</param>
-    /// <returns>The samples per channel written.</returns>
-    /// <exception cref="OpusException">The packet is corrupt.</exception>
-    public int DecodeForwardErrorCorrection(ReadOnlySpan<byte> packet, Span<short> pcm) =>
-        Decode(packet, pcm, fec: true);
+    /// <summary>Whether the extensions packets carry in their padding, such as the quality extension, are skipped.</summary>
+    public bool ExtensionsIgnored
+    {
+        get => Get(OPUS_GET_IGNORE_EXTENSIONS_REQUEST) != 0;
+        set => Set(OPUS_SET_IGNORE_EXTENSIONS_REQUEST, value ? 1 : 0);
+    }
 
-    /// <summary>
-    /// Recovers the packet before <paramref name="packet"/>, which was lost, from the forward error
-    /// correction it carries, into 24-bit samples held in 32-bit integers.
-    /// </summary>
-    /// <param name="packet">The packet after the lost one.</param>
-    /// <param name="pcm">Exactly the lost packet's duration.</param>
+    /// <summary>Decodes a lost packet's audio from the redundancy of a later one, into float samples.</summary>
+    /// <param name="redundancy">What <see cref="OpusDeepRedundancyDecoder"/> read from the later packet.</param>
+    /// <param name="offset">
+    /// Where to start, in samples per channel at this decoder's rate before the later packet's own audio, at most
+    /// <see cref="OpusDeepRedundancy.AvailableSamples"/>.
+    /// </param>
+    /// <param name="pcm">The duration to decode, a multiple of 2.5 ms.</param>
     /// <returns>The samples per channel written.</returns>
-    /// <exception cref="OpusException">The packet is corrupt.</exception>
-    public int DecodeForwardErrorCorrection24(ReadOnlySpan<byte> packet, Span<int> pcm) =>
-        Decode(packet, pcm, fec: true);
+    /// <exception cref="OpusException">The redundancy holds nothing, or the duration is not one Opus codes.</exception>
+    public int DecodeDeepRedundancy(OpusDeepRedundancy redundancy, int offset, Span<float> pcm)
+    {
+        ArgumentNullException.ThrowIfNull(redundancy);
+        redundancy.ThrowIfNotReady();
+        int frameSize = FrameSize(pcm.Length);
+        using CodecState.Lease state = State.Use();
+        using CodecState.Lease source = redundancy.State.Use();
+        unsafe
+        {
+            // SAFETY: the leases keep both states alive, the span is pinned, and the length is its own.
+            fixed (float* samples = pcm)
+            {
+                return OpusException.ThrowIfError(
+                    opus_decoder_dred_decode_float(
+                        (Native.OpusDecoder*)state.Pointer,
+                        (Native.OpusDRED*)source.Pointer,
+                        offset,
+                        samples,
+                        frameSize
+                    )
+                );
+            }
+        }
+    }
+
+    /// <summary>Decodes a lost packet's audio from the redundancy of a later one, into 16-bit samples.</summary>
+    /// <param name="redundancy">What <see cref="OpusDeepRedundancyDecoder"/> read from the later packet.</param>
+    /// <param name="offset">
+    /// Where to start, in samples per channel at this decoder's rate before the later packet's own audio, at most
+    /// <see cref="OpusDeepRedundancy.AvailableSamples"/>.
+    /// </param>
+    /// <param name="pcm">The duration to decode, a multiple of 2.5 ms.</param>
+    /// <returns>The samples per channel written.</returns>
+    /// <exception cref="OpusException">The redundancy holds nothing, or the duration is not one Opus codes.</exception>
+    public int DecodeDeepRedundancy(OpusDeepRedundancy redundancy, int offset, Span<short> pcm)
+    {
+        ArgumentNullException.ThrowIfNull(redundancy);
+        redundancy.ThrowIfNotReady();
+        int frameSize = FrameSize(pcm.Length);
+        using CodecState.Lease state = State.Use();
+        using CodecState.Lease source = redundancy.State.Use();
+        unsafe
+        {
+            // SAFETY: the leases keep both states alive, the span is pinned, and the length is its own.
+            fixed (short* samples = pcm)
+            {
+                return OpusException.ThrowIfError(
+                    opus_decoder_dred_decode(
+                        (Native.OpusDecoder*)state.Pointer,
+                        (Native.OpusDRED*)source.Pointer,
+                        offset,
+                        samples,
+                        frameSize
+                    )
+                );
+            }
+        }
+    }
+
+    /// <summary>Decodes a lost packet's audio from the redundancy of a later one, into 24-bit samples held in 32-bit integers.</summary>
+    /// <param name="redundancy">What <see cref="OpusDeepRedundancyDecoder"/> read from the later packet.</param>
+    /// <param name="offset">
+    /// Where to start, in samples per channel at this decoder's rate before the later packet's own audio, at most
+    /// <see cref="OpusDeepRedundancy.AvailableSamples"/>.
+    /// </param>
+    /// <param name="pcm">The duration to decode, a multiple of 2.5 ms.</param>
+    /// <returns>The samples per channel written.</returns>
+    /// <exception cref="OpusException">The redundancy holds nothing, or the duration is not one Opus codes.</exception>
+    public int DecodeDeepRedundancy24(OpusDeepRedundancy redundancy, int offset, Span<int> pcm)
+    {
+        ArgumentNullException.ThrowIfNull(redundancy);
+        redundancy.ThrowIfNotReady();
+        int frameSize = FrameSize(pcm.Length);
+        using CodecState.Lease state = State.Use();
+        using CodecState.Lease source = redundancy.State.Use();
+        unsafe
+        {
+            // SAFETY: the leases keep both states alive, the span is pinned, and the length is its own.
+            fixed (int* samples = pcm)
+            {
+                return OpusException.ThrowIfError(
+                    opus_decoder_dred_decode24(
+                        (Native.OpusDecoder*)state.Pointer,
+                        (Native.OpusDRED*)source.Pointer,
+                        offset,
+                        samples,
+                        frameSize
+                    )
+                );
+            }
+        }
+    }
 
     /// <summary>The samples per channel a packet decodes to at this decoder's rate.</summary>
     /// <param name="packet">The packet.</param>
     /// <returns>The samples.</returns>
     /// <exception cref="OpusException">The packet is corrupt.</exception>
-    public int GetSampleCount(ReadOnlySpan<byte> packet)
-    {
-        fixed (byte* data = packet)
-        {
-            return OpusException.ThrowIfError(
-                opus_decoder_get_nb_samples(Pointer, data, packet.Length)
-            );
-        }
-    }
-
-    /// <summary>Returns the decoder to its state when created, keeping its settings.</summary>
-    public void Reset() =>
-        _ = OpusException.ThrowIfError(opus_interop_decoder_ctl(Pointer, OPUS_RESET_STATE));
+    public int GetSampleCount(ReadOnlySpan<byte> packet) =>
+        OpusPacket.GetSampleCount(packet, SampleRate);
 
     /// <inheritdoc/>
-    public void Dispose() => _handle.Dispose();
-
-    private int Decode(ReadOnlySpan<byte> packet, Span<float> pcm, bool fec)
+    public override void UseModel(OpusModel model)
     {
-        int frameSize = FrameSize(pcm.Length);
-        fixed (byte* data = packet)
-        fixed (float* samples = pcm)
+        ArgumentNullException.ThrowIfNull(model);
+        State.Keep(model.Weights);
+        using CodecState.Lease state = State.Use();
+        unsafe
         {
-            return OpusException.ThrowIfError(
-                opus_decode_float(Pointer, data, packet.Length, samples, frameSize, fec ? 1 : 0)
+            // SAFETY: the lease keeps the state alive, and the state keeps the weights alive.
+            OpusModel.ThrowIfRefused(
+                opus_interop_decoder_ctl_set_blob(
+                    (Native.OpusDecoder*)state.Pointer,
+                    OPUS_SET_DNN_BLOB_REQUEST,
+                    model.Weights.Pointer,
+                    model.Weights.Length
+                )
             );
         }
     }
 
-    private int Decode(ReadOnlySpan<byte> packet, Span<short> pcm, bool fec)
+    private protected override unsafe int DecodeFloat(
+        nint state,
+        byte* packet,
+        int packetLength,
+        float* pcm,
+        int frameSize,
+        int redundancy
+    ) =>
+        unsafe(opus_decode_float((Native.OpusDecoder*)state, packet, packetLength, pcm, frameSize, redundancy));
+
+    private protected override unsafe int Decode16(
+        nint state,
+        byte* packet,
+        int packetLength,
+        short* pcm,
+        int frameSize,
+        int redundancy
+    ) =>
+        unsafe(opus_decode((Native.OpusDecoder*)state, packet, packetLength, pcm, frameSize, redundancy));
+
+    private protected override unsafe int DecodeInt24(
+        nint state,
+        byte* packet,
+        int packetLength,
+        int* pcm,
+        int frameSize,
+        int redundancy
+    ) =>
+        unsafe(opus_decode24((Native.OpusDecoder*)state, packet, packetLength, pcm, frameSize, redundancy));
+
+    private protected override unsafe int Control(nint state, int request) =>
+        unsafe(opus_interop_decoder_ctl((Native.OpusDecoder*)state, request));
+
+    private protected override unsafe int ControlSet(nint state, int request, int value) =>
+        unsafe(opus_interop_decoder_ctl_set((Native.OpusDecoder*)state, request, value));
+
+    private protected override unsafe int ControlGet(nint state, int request, int* value) =>
+        unsafe(opus_interop_decoder_ctl_get((Native.OpusDecoder*)state, request, value));
+
+    private static CodecState Create(int sampleRate, int channels)
     {
-        int frameSize = FrameSize(pcm.Length);
-        fixed (byte* data = packet)
-        fixed (short* samples = pcm)
+        OpusFormat.Check(sampleRate, channels);
+        unsafe
         {
-            return OpusException.ThrowIfError(
-                opus_decode(Pointer, data, packet.Length, samples, frameSize, fec ? 1 : 0)
-            );
+            // SAFETY: the error is a local; libopus checks the numbers.
+            int error;
+            Native.OpusDecoder* decoder = opus_decoder_create(sampleRate, channels, &error);
+            _ = OpusException.ThrowIfError(error);
+            return new CodecState((nint)decoder, Free);
         }
     }
 
-    private int Decode(ReadOnlySpan<byte> packet, Span<int> pcm, bool fec)
+    private static void Free(nint state)
     {
-        int frameSize = FrameSize(pcm.Length);
-        fixed (byte* data = packet)
-        fixed (int* samples = pcm)
+        unsafe
         {
-            return OpusException.ThrowIfError(
-                opus_decode24(Pointer, data, packet.Length, samples, frameSize, fec ? 1 : 0)
-            );
+            // SAFETY: the state is a decoder made in Create, freed once by its handle.
+            opus_decoder_destroy((Native.OpusDecoder*)state);
         }
     }
-
-    // The rates and channel counts libopus codes; checked here so the message names the argument.
-    internal static void CheckFormat(int sampleRate, int channels)
-    {
-        if (sampleRate is not (8000 or 12000 or 16000 or 24000 or 48000))
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(sampleRate),
-                sampleRate,
-                "Opus codes at 8000, 12000, 16000, 24000 or 48000 Hz."
-            );
-        }
-
-        ArgumentOutOfRangeException.ThrowIfLessThan(channels, 1);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(channels, 2);
-    }
-
-    private Native.OpusDecoder* Pointer
-    {
-        get
-        {
-            ObjectDisposedException.ThrowIf(_handle.IsClosed, this);
-            return _handle.Pointer;
-        }
-    }
-
-    private int FrameSize(int samples)
-    {
-        if (samples % Channels != 0)
-        {
-            throw new ArgumentException(
-                $"{samples} samples do not divide into {Channels} channels.",
-                "pcm"
-            );
-        }
-
-        return samples / Channels;
-    }
-
-    private int Get(int request)
-    {
-        int value;
-        _ = OpusException.ThrowIfError(opus_interop_decoder_ctl_get(Pointer, request, &value));
-        return value;
-    }
-
-    private void Set(int request, int value) =>
-        _ = OpusException.ThrowIfError(opus_interop_decoder_ctl_set(Pointer, request, value));
 }

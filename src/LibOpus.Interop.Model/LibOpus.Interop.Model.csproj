@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsAotCompatible>true</IsAotCompatible>
+    <VerifyReferenceAotCompatibility>true</VerifyReferenceAotCompatibility>
+    <PackageId>LibOpus.Interop.Model</PackageId>
+    <Title>LibOpus.Interop.Model</Title>
+    <Description>The weights of libopus's neural features for LibOpus.Interop: recovery of whole bursts of lost packets (DRED), better concealment of single losses, enhancement of speech coded at low rates, and bandwidth extension.</Description>
+    <PackageTags>opus;libopus;audio;codec;dred;plc;speech;enhancement;model</PackageTags>
+    <WeightsFile>$(MSBuildThisFileDirectory)../../artifacts/native/opus-weights.bin</WeightsFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="DotNet.ReproducibleBuilds" PrivateAssets="all" />
+    <PackageReference Include="MinVer" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../LibOpus.Interop/LibOpus.Interop.csproj" />
+  </ItemGroup>
+
+  <!-- Written by eng/build-native.cmake. The project builds without the file, so that analysis needs no native build. -->
+  <ItemGroup>
+    <EmbeddedResource
+      Include="$(WeightsFile)"
+      LogicalName="opus-weights.bin"
+      Condition="Exists('$(WeightsFile)')"
+      Visible="false"
+    />
+  </ItemGroup>
+
+  <Target Name="RequireWeights" BeforeTargets="GenerateNuspec">
+    <Error
+      Condition="!Exists('$(WeightsFile)')"
+      Text="$(WeightsFile) is missing: run cmake -P eng/build-native.cmake first."
+    />
+  </Target>
+</Project>

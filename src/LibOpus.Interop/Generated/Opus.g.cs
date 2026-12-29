@@ -7,324 +7,445 @@ using System.Runtime.InteropServices;
 
 namespace LibOpus.Interop.Native;
 
-public static unsafe partial class Opus
+public static partial class Opus
 {
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("const char *")]
-    public static extern sbyte* opus_strerror(int error);
+    public static safe extern sbyte* opus_strerror(int error);
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("const char *")]
-    public static extern sbyte* opus_get_version_string();
+    public static safe extern sbyte* opus_get_version_string();
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_encoder_get_size(int channels);
+    public static safe extern int opus_encoder_get_size(int channels);
 
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern OpusEncoder* opus_encoder_create([NativeTypeName("opus_int32")] int Fs, int channels, int application, int* error);
+    public static unsafe extern OpusEncoder* opus_encoder_create([NativeTypeName("opus_int32")] int Fs, int channels, int application, int* error);
 
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_encoder_init(OpusEncoder* st, [NativeTypeName("opus_int32")] int Fs, int channels, int application);
+    public static unsafe extern int opus_encoder_init(OpusEncoder* st, [NativeTypeName("opus_int32")] int Fs, int channels, int application);
 
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    [return: NativeTypeName("opus_int32")]
-    public static extern int opus_encode(OpusEncoder* st, [NativeTypeName("const opus_int16 *")] short* pcm, int frame_size, [NativeTypeName("unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int max_data_bytes);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    [return: NativeTypeName("opus_int32")]
-    public static extern int opus_encode24(OpusEncoder* st, [NativeTypeName("const opus_int32 *")] int* pcm, int frame_size, [NativeTypeName("unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int max_data_bytes);
-
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("opus_int32")]
-    public static extern int opus_encode_float(OpusEncoder* st, [NativeTypeName("const float *")] float* pcm, int frame_size, [NativeTypeName("unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int max_data_bytes);
+    public static unsafe extern int opus_encode(OpusEncoder* st, [NativeTypeName("const opus_int16 *")] short* pcm, int frame_size, [NativeTypeName("unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int max_data_bytes);
 
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void opus_encoder_destroy(OpusEncoder* st);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_decoder_get_size(int channels);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern OpusDecoder* opus_decoder_create([NativeTypeName("opus_int32")] int Fs, int channels, int* error);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_decoder_init(OpusDecoder* st, [NativeTypeName("opus_int32")] int Fs, int channels);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_decode(OpusDecoder* st, [NativeTypeName("const unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int len, [NativeTypeName("opus_int16 *")] short* pcm, int frame_size, int decode_fec);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_decode24(OpusDecoder* st, [NativeTypeName("const unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int len, [NativeTypeName("opus_int32 *")] int* pcm, int frame_size, int decode_fec);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_decode_float(OpusDecoder* st, [NativeTypeName("const unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int len, float* pcm, int frame_size, int decode_fec);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void opus_decoder_destroy(OpusDecoder* st);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_dred_decoder_get_size();
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern OpusDREDDecoder* opus_dred_decoder_create(int* error);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_dred_decoder_init(OpusDREDDecoder* dec);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void opus_dred_decoder_destroy(OpusDREDDecoder* dec);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_dred_get_size();
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern OpusDRED* opus_dred_alloc(int* error);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void opus_dred_free(OpusDRED* dec);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_dred_parse(OpusDREDDecoder* dred_dec, OpusDRED* dred, [NativeTypeName("const unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int len, [NativeTypeName("opus_int32")] int max_dred_samples, [NativeTypeName("opus_int32")] int sampling_rate, int* dred_end, int defer_processing);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_dred_process(OpusDREDDecoder* dred_dec, [NativeTypeName("const OpusDRED *")] OpusDRED* src, OpusDRED* dst);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_decoder_dred_decode(OpusDecoder* st, [NativeTypeName("const OpusDRED *")] OpusDRED* dred, [NativeTypeName("opus_int32")] int dred_offset, [NativeTypeName("opus_int16 *")] short* pcm, [NativeTypeName("opus_int32")] int frame_size);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_decoder_dred_decode24(OpusDecoder* st, [NativeTypeName("const OpusDRED *")] OpusDRED* dred, [NativeTypeName("opus_int32")] int dred_offset, [NativeTypeName("opus_int32 *")] int* pcm, [NativeTypeName("opus_int32")] int frame_size);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_decoder_dred_decode_float(OpusDecoder* st, [NativeTypeName("const OpusDRED *")] OpusDRED* dred, [NativeTypeName("opus_int32")] int dred_offset, float* pcm, [NativeTypeName("opus_int32")] int frame_size);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_packet_parse([NativeTypeName("const unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int len, [NativeTypeName("unsigned char *")] byte* out_toc, [NativeTypeName("const unsigned char *[48]")] byte** frames, [NativeTypeName("opus_int16[48]")] short* size, int* payload_offset);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_packet_get_bandwidth([NativeTypeName("const unsigned char *")] byte* data);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_packet_get_samples_per_frame([NativeTypeName("const unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int Fs);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_packet_get_nb_channels([NativeTypeName("const unsigned char *")] byte* data);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_packet_get_nb_frames([NativeTypeName("const unsigned char[]")] byte* packet, [NativeTypeName("opus_int32")] int len);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_packet_get_nb_samples([NativeTypeName("const unsigned char[]")] byte* packet, [NativeTypeName("opus_int32")] int len, [NativeTypeName("opus_int32")] int Fs);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_packet_has_lbrr([NativeTypeName("const unsigned char[]")] byte* packet, [NativeTypeName("opus_int32")] int len);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_decoder_get_nb_samples([NativeTypeName("const OpusDecoder *")] OpusDecoder* dec, [NativeTypeName("const unsigned char[]")] byte* packet, [NativeTypeName("opus_int32")] int len);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void opus_pcm_soft_clip(float* pcm, int frame_size, int channels, float* softclip_mem);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_repacketizer_get_size();
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern OpusRepacketizer* opus_repacketizer_init(OpusRepacketizer* rp);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern OpusRepacketizer* opus_repacketizer_create();
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void opus_repacketizer_destroy(OpusRepacketizer* rp);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_repacketizer_cat(OpusRepacketizer* rp, [NativeTypeName("const unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int len);
-
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("opus_int32")]
-    public static extern int opus_repacketizer_out_range(OpusRepacketizer* rp, int begin, int end, [NativeTypeName("unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int maxlen);
+    public static unsafe extern int opus_encode24(OpusEncoder* st, [NativeTypeName("const opus_int32 *")] int* pcm, int frame_size, [NativeTypeName("unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int max_data_bytes);
 
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_repacketizer_get_nb_frames(OpusRepacketizer* rp);
-
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("opus_int32")]
-    public static extern int opus_repacketizer_out(OpusRepacketizer* rp, [NativeTypeName("unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int maxlen);
+    public static unsafe extern int opus_encode_float(OpusEncoder* st, [NativeTypeName("const float *")] float* pcm, int frame_size, [NativeTypeName("unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int max_data_bytes);
 
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_packet_pad([NativeTypeName("unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int len, [NativeTypeName("opus_int32")] int new_len);
+    public static unsafe extern void opus_encoder_destroy(OpusEncoder* st);
 
+    /// <safety>The function takes no pointer.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static safe extern int opus_decoder_get_size(int channels);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern OpusDecoder* opus_decoder_create([NativeTypeName("opus_int32")] int Fs, int channels, int* error);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_decoder_init(OpusDecoder* st, [NativeTypeName("opus_int32")] int Fs, int channels);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_decode(OpusDecoder* st, [NativeTypeName("const unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int len, [NativeTypeName("opus_int16 *")] short* pcm, int frame_size, int decode_fec);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_decode24(OpusDecoder* st, [NativeTypeName("const unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int len, [NativeTypeName("opus_int32 *")] int* pcm, int frame_size, int decode_fec);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_decode_float(OpusDecoder* st, [NativeTypeName("const unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int len, float* pcm, int frame_size, int decode_fec);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern void opus_decoder_destroy(OpusDecoder* st);
+
+    /// <safety>The function takes no pointer.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static safe extern int opus_dred_decoder_get_size();
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern OpusDREDDecoder* opus_dred_decoder_create(int* error);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_dred_decoder_init(OpusDREDDecoder* dec);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern void opus_dred_decoder_destroy(OpusDREDDecoder* dec);
+
+    /// <safety>The function takes no pointer.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static safe extern int opus_dred_get_size();
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern OpusDRED* opus_dred_alloc(int* error);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern void opus_dred_free(OpusDRED* dec);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_dred_parse(OpusDREDDecoder* dred_dec, OpusDRED* dred, [NativeTypeName("const unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int len, [NativeTypeName("opus_int32")] int max_dred_samples, [NativeTypeName("opus_int32")] int sampling_rate, int* dred_end, int defer_processing);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_dred_process(OpusDREDDecoder* dred_dec, [NativeTypeName("const OpusDRED *")] OpusDRED* src, OpusDRED* dst);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_decoder_dred_decode(OpusDecoder* st, [NativeTypeName("const OpusDRED *")] OpusDRED* dred, [NativeTypeName("opus_int32")] int dred_offset, [NativeTypeName("opus_int16 *")] short* pcm, [NativeTypeName("opus_int32")] int frame_size);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_decoder_dred_decode24(OpusDecoder* st, [NativeTypeName("const OpusDRED *")] OpusDRED* dred, [NativeTypeName("opus_int32")] int dred_offset, [NativeTypeName("opus_int32 *")] int* pcm, [NativeTypeName("opus_int32")] int frame_size);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_decoder_dred_decode_float(OpusDecoder* st, [NativeTypeName("const OpusDRED *")] OpusDRED* dred, [NativeTypeName("opus_int32")] int dred_offset, float* pcm, [NativeTypeName("opus_int32")] int frame_size);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_packet_parse([NativeTypeName("const unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int len, [NativeTypeName("unsigned char *")] byte* out_toc, [NativeTypeName("const unsigned char *[48]")] byte** frames, [NativeTypeName("opus_int16[48]")] short* size, int* payload_offset);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_packet_get_bandwidth([NativeTypeName("const unsigned char *")] byte* data);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_packet_get_samples_per_frame([NativeTypeName("const unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int Fs);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_packet_get_nb_channels([NativeTypeName("const unsigned char *")] byte* data);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_packet_get_nb_frames([NativeTypeName("const unsigned char[]")] byte* packet, [NativeTypeName("opus_int32")] int len);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_packet_get_nb_samples([NativeTypeName("const unsigned char[]")] byte* packet, [NativeTypeName("opus_int32")] int len, [NativeTypeName("opus_int32")] int Fs);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_packet_has_lbrr([NativeTypeName("const unsigned char[]")] byte* packet, [NativeTypeName("opus_int32")] int len);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_decoder_get_nb_samples([NativeTypeName("const OpusDecoder *")] OpusDecoder* dec, [NativeTypeName("const unsigned char[]")] byte* packet, [NativeTypeName("opus_int32")] int len);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern void opus_pcm_soft_clip(float* pcm, int frame_size, int channels, float* softclip_mem);
+
+    /// <safety>The function takes no pointer.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static safe extern int opus_repacketizer_get_size();
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern OpusRepacketizer* opus_repacketizer_init(OpusRepacketizer* rp);
+
+    /// <safety>The function takes no pointer.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static safe extern OpusRepacketizer* opus_repacketizer_create();
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern void opus_repacketizer_destroy(OpusRepacketizer* rp);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_repacketizer_cat(OpusRepacketizer* rp, [NativeTypeName("const unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int len);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("opus_int32")]
-    public static extern int opus_packet_unpad([NativeTypeName("unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int len);
+    public static unsafe extern int opus_repacketizer_out_range(OpusRepacketizer* rp, int begin, int end, [NativeTypeName("unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int maxlen);
 
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_multistream_packet_pad([NativeTypeName("unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int len, [NativeTypeName("opus_int32")] int new_len, int nb_streams);
+    public static unsafe extern int opus_repacketizer_get_nb_frames(OpusRepacketizer* rp);
 
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    [return: NativeTypeName("opus_int32")]
-    public static extern int opus_multistream_packet_unpad([NativeTypeName("unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int len, int nb_streams);
-
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("opus_int32")]
-    public static extern int opus_multistream_encoder_get_size(int streams, int coupled_streams);
+    public static unsafe extern int opus_repacketizer_out(OpusRepacketizer* rp, [NativeTypeName("unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int maxlen);
 
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_packet_pad([NativeTypeName("unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int len, [NativeTypeName("opus_int32")] int new_len);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("opus_int32")]
-    public static extern int opus_multistream_surround_encoder_get_size(int channels, int mapping_family);
+    public static unsafe extern int opus_packet_unpad([NativeTypeName("unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int len);
 
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern OpusMSEncoder* opus_multistream_encoder_create([NativeTypeName("opus_int32")] int Fs, int channels, int streams, int coupled_streams, [NativeTypeName("const unsigned char *")] byte* mapping, int application, int* error);
+    public static unsafe extern int opus_multistream_packet_pad([NativeTypeName("unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int len, [NativeTypeName("opus_int32")] int new_len, int nb_streams);
 
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern OpusMSEncoder* opus_multistream_surround_encoder_create([NativeTypeName("opus_int32")] int Fs, int channels, int mapping_family, int* streams, int* coupled_streams, [NativeTypeName("unsigned char *")] byte* mapping, int application, int* error);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_multistream_encoder_init(OpusMSEncoder* st, [NativeTypeName("opus_int32")] int Fs, int channels, int streams, int coupled_streams, [NativeTypeName("const unsigned char *")] byte* mapping, int application);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_multistream_surround_encoder_init(OpusMSEncoder* st, [NativeTypeName("opus_int32")] int Fs, int channels, int mapping_family, int* streams, int* coupled_streams, [NativeTypeName("unsigned char *")] byte* mapping, int application);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_multistream_encode(OpusMSEncoder* st, [NativeTypeName("const opus_int16 *")] short* pcm, int frame_size, [NativeTypeName("unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int max_data_bytes);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_multistream_encode24(OpusMSEncoder* st, [NativeTypeName("const opus_int32 *")] int* pcm, int frame_size, [NativeTypeName("unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int max_data_bytes);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_multistream_encode_float(OpusMSEncoder* st, [NativeTypeName("const float *")] float* pcm, int frame_size, [NativeTypeName("unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int max_data_bytes);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void opus_multistream_encoder_destroy(OpusMSEncoder* st);
-
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("opus_int32")]
-    public static extern int opus_multistream_decoder_get_size(int streams, int coupled_streams);
+    public static unsafe extern int opus_multistream_packet_unpad([NativeTypeName("unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int len, int nb_streams);
 
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern OpusMSDecoder* opus_multistream_decoder_create([NativeTypeName("opus_int32")] int Fs, int channels, int streams, int coupled_streams, [NativeTypeName("const unsigned char *")] byte* mapping, int* error);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_multistream_decoder_init(OpusMSDecoder* st, [NativeTypeName("opus_int32")] int Fs, int channels, int streams, int coupled_streams, [NativeTypeName("const unsigned char *")] byte* mapping);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_multistream_decode(OpusMSDecoder* st, [NativeTypeName("const unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int len, [NativeTypeName("opus_int16 *")] short* pcm, int frame_size, int decode_fec);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_multistream_decode24(OpusMSDecoder* st, [NativeTypeName("const unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int len, [NativeTypeName("opus_int32 *")] int* pcm, int frame_size, int decode_fec);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_multistream_decode_float(OpusMSDecoder* st, [NativeTypeName("const unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int len, float* pcm, int frame_size, int decode_fec);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void opus_multistream_decoder_destroy(OpusMSDecoder* st);
-
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("opus_int32")]
-    public static extern int opus_projection_ambisonics_encoder_get_size(int channels, int mapping_family);
+    public static safe extern int opus_multistream_encoder_get_size(int streams, int coupled_streams);
 
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern OpusProjectionEncoder* opus_projection_ambisonics_encoder_create([NativeTypeName("opus_int32")] int Fs, int channels, int mapping_family, int* streams, int* coupled_streams, int application, int* error);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_projection_ambisonics_encoder_init(OpusProjectionEncoder* st, [NativeTypeName("opus_int32")] int Fs, int channels, int mapping_family, int* streams, int* coupled_streams, int application);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_projection_encode(OpusProjectionEncoder* st, [NativeTypeName("const opus_int16 *")] short* pcm, int frame_size, [NativeTypeName("unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int max_data_bytes);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_projection_encode24(OpusProjectionEncoder* st, [NativeTypeName("const opus_int32 *")] int* pcm, int frame_size, [NativeTypeName("unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int max_data_bytes);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_projection_encode_float(OpusProjectionEncoder* st, [NativeTypeName("const float *")] float* pcm, int frame_size, [NativeTypeName("unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int max_data_bytes);
-
-    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void opus_projection_encoder_destroy(OpusProjectionEncoder* st);
-
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
     [return: NativeTypeName("opus_int32")]
-    public static extern int opus_projection_decoder_get_size(int channels, int streams, int coupled_streams);
+    public static safe extern int opus_multistream_surround_encoder_get_size(int channels, int mapping_family);
 
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern OpusProjectionDecoder* opus_projection_decoder_create([NativeTypeName("opus_int32")] int Fs, int channels, int streams, int coupled_streams, [NativeTypeName("unsigned char *")] byte* demixing_matrix, [NativeTypeName("opus_int32")] int demixing_matrix_size, int* error);
+    public static unsafe extern OpusMSEncoder* opus_multistream_encoder_create([NativeTypeName("opus_int32")] int Fs, int channels, int streams, int coupled_streams, [NativeTypeName("const unsigned char *")] byte* mapping, int application, int* error);
 
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_projection_decoder_init(OpusProjectionDecoder* st, [NativeTypeName("opus_int32")] int Fs, int channels, int streams, int coupled_streams, [NativeTypeName("unsigned char *")] byte* demixing_matrix, [NativeTypeName("opus_int32")] int demixing_matrix_size);
+    public static unsafe extern OpusMSEncoder* opus_multistream_surround_encoder_create([NativeTypeName("opus_int32")] int Fs, int channels, int mapping_family, int* streams, int* coupled_streams, [NativeTypeName("unsigned char *")] byte* mapping, int application, int* error);
 
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_projection_decode(OpusProjectionDecoder* st, [NativeTypeName("const unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int len, [NativeTypeName("opus_int16 *")] short* pcm, int frame_size, int decode_fec);
+    public static unsafe extern int opus_multistream_encoder_init(OpusMSEncoder* st, [NativeTypeName("opus_int32")] int Fs, int channels, int streams, int coupled_streams, [NativeTypeName("const unsigned char *")] byte* mapping, int application);
 
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_projection_decode24(OpusProjectionDecoder* st, [NativeTypeName("const unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int len, [NativeTypeName("opus_int32 *")] int* pcm, int frame_size, int decode_fec);
+    public static unsafe extern int opus_multistream_surround_encoder_init(OpusMSEncoder* st, [NativeTypeName("opus_int32")] int Fs, int channels, int mapping_family, int* streams, int* coupled_streams, [NativeTypeName("unsigned char *")] byte* mapping, int application);
 
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_projection_decode_float(OpusProjectionDecoder* st, [NativeTypeName("const unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int len, float* pcm, int frame_size, int decode_fec);
+    public static unsafe extern int opus_multistream_encode(OpusMSEncoder* st, [NativeTypeName("const opus_int16 *")] short* pcm, int frame_size, [NativeTypeName("unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int max_data_bytes);
 
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern void opus_projection_decoder_destroy(OpusProjectionDecoder* st);
+    public static unsafe extern int opus_multistream_encode24(OpusMSEncoder* st, [NativeTypeName("const opus_int32 *")] int* pcm, int frame_size, [NativeTypeName("unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int max_data_bytes);
 
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_interop_encoder_ctl(OpusEncoder* st, int request);
+    public static unsafe extern int opus_multistream_encode_float(OpusMSEncoder* st, [NativeTypeName("const float *")] float* pcm, int frame_size, [NativeTypeName("unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int max_data_bytes);
 
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_interop_decoder_ctl(OpusDecoder* st, int request);
+    public static unsafe extern void opus_multistream_encoder_destroy(OpusMSEncoder* st);
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_interop_multistream_encoder_ctl(OpusMSEncoder* st, int request);
+    [return: NativeTypeName("opus_int32")]
+    public static safe extern int opus_multistream_decoder_get_size(int streams, int coupled_streams);
 
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_interop_multistream_decoder_ctl(OpusMSDecoder* st, int request);
+    public static unsafe extern OpusMSDecoder* opus_multistream_decoder_create([NativeTypeName("opus_int32")] int Fs, int channels, int streams, int coupled_streams, [NativeTypeName("const unsigned char *")] byte* mapping, int* error);
 
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_interop_projection_encoder_ctl(OpusProjectionEncoder* st, int request);
+    public static unsafe extern int opus_multistream_decoder_init(OpusMSDecoder* st, [NativeTypeName("opus_int32")] int Fs, int channels, int streams, int coupled_streams, [NativeTypeName("const unsigned char *")] byte* mapping);
 
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_interop_projection_decoder_ctl(OpusProjectionDecoder* st, int request);
+    public static unsafe extern int opus_multistream_decode(OpusMSDecoder* st, [NativeTypeName("const unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int len, [NativeTypeName("opus_int16 *")] short* pcm, int frame_size, int decode_fec);
 
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_interop_encoder_ctl_set(OpusEncoder* st, int request, [NativeTypeName("opus_int32")] int value);
+    public static unsafe extern int opus_multistream_decode24(OpusMSDecoder* st, [NativeTypeName("const unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int len, [NativeTypeName("opus_int32 *")] int* pcm, int frame_size, int decode_fec);
 
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_interop_decoder_ctl_set(OpusDecoder* st, int request, [NativeTypeName("opus_int32")] int value);
+    public static unsafe extern int opus_multistream_decode_float(OpusMSDecoder* st, [NativeTypeName("const unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int len, float* pcm, int frame_size, int decode_fec);
 
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_interop_multistream_encoder_ctl_set(OpusMSEncoder* st, int request, [NativeTypeName("opus_int32")] int value);
+    public static unsafe extern void opus_multistream_decoder_destroy(OpusMSDecoder* st);
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_interop_multistream_decoder_ctl_set(OpusMSDecoder* st, int request, [NativeTypeName("opus_int32")] int value);
+    [return: NativeTypeName("opus_int32")]
+    public static safe extern int opus_projection_ambisonics_encoder_get_size(int channels, int mapping_family);
 
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_interop_projection_encoder_ctl_set(OpusProjectionEncoder* st, int request, [NativeTypeName("opus_int32")] int value);
+    public static unsafe extern OpusProjectionEncoder* opus_projection_ambisonics_encoder_create([NativeTypeName("opus_int32")] int Fs, int channels, int mapping_family, int* streams, int* coupled_streams, int application, int* error);
 
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_interop_projection_decoder_ctl_set(OpusProjectionDecoder* st, int request, [NativeTypeName("opus_int32")] int value);
+    public static unsafe extern int opus_projection_ambisonics_encoder_init(OpusProjectionEncoder* st, [NativeTypeName("opus_int32")] int Fs, int channels, int mapping_family, int* streams, int* coupled_streams, int application);
 
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_interop_encoder_ctl_get(OpusEncoder* st, int request, [NativeTypeName("opus_int32 *")] int* value);
+    public static unsafe extern int opus_projection_encode(OpusProjectionEncoder* st, [NativeTypeName("const opus_int16 *")] short* pcm, int frame_size, [NativeTypeName("unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int max_data_bytes);
 
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_interop_decoder_ctl_get(OpusDecoder* st, int request, [NativeTypeName("opus_int32 *")] int* value);
+    public static unsafe extern int opus_projection_encode24(OpusProjectionEncoder* st, [NativeTypeName("const opus_int32 *")] int* pcm, int frame_size, [NativeTypeName("unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int max_data_bytes);
 
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_interop_multistream_encoder_ctl_get(OpusMSEncoder* st, int request, [NativeTypeName("opus_int32 *")] int* value);
+    public static unsafe extern int opus_projection_encode_float(OpusProjectionEncoder* st, [NativeTypeName("const float *")] float* pcm, int frame_size, [NativeTypeName("unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int max_data_bytes);
 
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_interop_multistream_decoder_ctl_get(OpusMSDecoder* st, int request, [NativeTypeName("opus_int32 *")] int* value);
+    public static unsafe extern void opus_projection_encoder_destroy(OpusProjectionEncoder* st);
 
+    /// <safety>The function takes no pointer.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_interop_projection_encoder_ctl_get(OpusProjectionEncoder* st, int request, [NativeTypeName("opus_int32 *")] int* value);
+    [return: NativeTypeName("opus_int32")]
+    public static safe extern int opus_projection_decoder_get_size(int channels, int streams, int coupled_streams);
 
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_interop_projection_decoder_ctl_get(OpusProjectionDecoder* st, int request, [NativeTypeName("opus_int32 *")] int* value);
+    public static unsafe extern OpusProjectionDecoder* opus_projection_decoder_create([NativeTypeName("opus_int32")] int Fs, int channels, int streams, int coupled_streams, [NativeTypeName("unsigned char *")] byte* demixing_matrix, [NativeTypeName("opus_int32")] int demixing_matrix_size, int* error);
 
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_interop_multistream_encoder_ctl_get_state(OpusMSEncoder* st, int request, [NativeTypeName("opus_int32")] int stream, OpusEncoder** state);
+    public static unsafe extern int opus_projection_decoder_init(OpusProjectionDecoder* st, [NativeTypeName("opus_int32")] int Fs, int channels, int streams, int coupled_streams, [NativeTypeName("unsigned char *")] byte* demixing_matrix, [NativeTypeName("opus_int32")] int demixing_matrix_size);
 
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_interop_multistream_decoder_ctl_get_state(OpusMSDecoder* st, int request, [NativeTypeName("opus_int32")] int stream, OpusDecoder** state);
+    public static unsafe extern int opus_projection_decode(OpusProjectionDecoder* st, [NativeTypeName("const unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int len, [NativeTypeName("opus_int16 *")] short* pcm, int frame_size, int decode_fec);
 
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
     [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-    public static extern int opus_interop_projection_encoder_ctl_get_matrix(OpusProjectionEncoder* st, int request, [NativeTypeName("unsigned char *")] byte* matrix, [NativeTypeName("opus_int32")] int size);
+    public static unsafe extern int opus_projection_decode24(OpusProjectionDecoder* st, [NativeTypeName("const unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int len, [NativeTypeName("opus_int32 *")] int* pcm, int frame_size, int decode_fec);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_projection_decode_float(OpusProjectionDecoder* st, [NativeTypeName("const unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int len, float* pcm, int frame_size, int decode_fec);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern void opus_projection_decoder_destroy(OpusProjectionDecoder* st);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_interop_encoder_ctl(OpusEncoder* st, int request);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_interop_decoder_ctl(OpusDecoder* st, int request);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_interop_multistream_encoder_ctl(OpusMSEncoder* st, int request);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_interop_multistream_decoder_ctl(OpusMSDecoder* st, int request);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_interop_projection_encoder_ctl(OpusProjectionEncoder* st, int request);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_interop_projection_decoder_ctl(OpusProjectionDecoder* st, int request);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_interop_encoder_ctl_set(OpusEncoder* st, int request, [NativeTypeName("opus_int32")] int value);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_interop_decoder_ctl_set(OpusDecoder* st, int request, [NativeTypeName("opus_int32")] int value);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_interop_multistream_encoder_ctl_set(OpusMSEncoder* st, int request, [NativeTypeName("opus_int32")] int value);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_interop_multistream_decoder_ctl_set(OpusMSDecoder* st, int request, [NativeTypeName("opus_int32")] int value);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_interop_projection_encoder_ctl_set(OpusProjectionEncoder* st, int request, [NativeTypeName("opus_int32")] int value);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_interop_projection_decoder_ctl_set(OpusProjectionDecoder* st, int request, [NativeTypeName("opus_int32")] int value);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_interop_encoder_ctl_get(OpusEncoder* st, int request, [NativeTypeName("opus_int32 *")] int* value);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_interop_decoder_ctl_get(OpusDecoder* st, int request, [NativeTypeName("opus_int32 *")] int* value);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_interop_multistream_encoder_ctl_get(OpusMSEncoder* st, int request, [NativeTypeName("opus_int32 *")] int* value);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_interop_multistream_decoder_ctl_get(OpusMSDecoder* st, int request, [NativeTypeName("opus_int32 *")] int* value);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_interop_projection_encoder_ctl_get(OpusProjectionEncoder* st, int request, [NativeTypeName("opus_int32 *")] int* value);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_interop_projection_decoder_ctl_get(OpusProjectionDecoder* st, int request, [NativeTypeName("opus_int32 *")] int* value);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_interop_multistream_encoder_ctl_get_state(OpusMSEncoder* st, int request, [NativeTypeName("opus_int32")] int stream, OpusEncoder** state);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_interop_multistream_decoder_ctl_get_state(OpusMSDecoder* st, int request, [NativeTypeName("opus_int32")] int stream, OpusDecoder** state);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_interop_projection_encoder_ctl_get_state(OpusProjectionEncoder* st, int request, [NativeTypeName("opus_int32")] int stream, OpusEncoder** state);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_interop_projection_decoder_ctl_get_state(OpusProjectionDecoder* st, int request, [NativeTypeName("opus_int32")] int stream, OpusDecoder** state);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_interop_encoder_ctl_set_blob(OpusEncoder* st, int request, [NativeTypeName("const unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int size);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_interop_decoder_ctl_set_blob(OpusDecoder* st, int request, [NativeTypeName("const unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int size);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_interop_dred_decoder_ctl_set_blob(OpusDREDDecoder* st, int request, [NativeTypeName("const unsigned char *")] byte* data, [NativeTypeName("opus_int32")] int size);
+
+    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>
+    [DllImport("opus-interop", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+    public static unsafe extern int opus_interop_projection_encoder_ctl_get_matrix(OpusProjectionEncoder* st, int request, [NativeTypeName("unsigned char *")] byte* matrix, [NativeTypeName("opus_int32")] int size);
 
     [NativeTypeName("#define OPUS_OK 0")]
     public const int OPUS_OK = 0;

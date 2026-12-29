@@ -221,7 +221,9 @@ int Publish(string from, string to)
     int count = 0;
     foreach (string file in Directory.EnumerateFiles(from, "*.cs"))
     {
-        string text = File.ReadAllText(file).Replace("\r\n", "\n", StringComparison.Ordinal);
+        string text = MarkSafety(
+            File.ReadAllText(file).Replace("\r\n", "\n", StringComparison.Ordinal)
+        );
         File.WriteAllText(
             Path.Combine(to, Path.GetFileNameWithoutExtension(file) + ".g.cs"),
             text,
@@ -231,6 +233,56 @@ int Publish(string from, string to)
     }
 
     return count;
+}
+
+// C# 15's memory safety rules want every extern method marked, which ClangSharp does not do yet. A pointer
+// argument is an obligation of the caller; a function that takes numbers alone has none.
+static string MarkSafety(string text)
+{
+    StringBuilder marked = new(text.Length);
+    List<string> pending = [];
+    foreach (
+        string line in text.Replace(
+                "public static unsafe partial class",
+                "public static partial class",
+                StringComparison.Ordinal
+            )
+            .Split('\n')
+    )
+    {
+        // The documentation goes before the attributes of the method.
+        if (line.StartsWith("    [", StringComparison.Ordinal))
+        {
+            pending.Add(line);
+            continue;
+        }
+
+        const string Extern = "    public static extern ";
+        string declaration = line;
+        if (line.StartsWith(Extern, StringComparison.Ordinal))
+        {
+            string parameters = line[line.IndexOf('(', StringComparison.Ordinal)..];
+            bool takesPointers = parameters.Contains("* ", StringComparison.Ordinal);
+            _ = marked.Append(
+                takesPointers
+                    ? "    /// <safety>Every pointer is one libopus's documentation of the function allows, and stays valid for the call.</safety>\n"
+                    : "    /// <safety>The function takes no pointer.</safety>\n"
+            );
+            declaration =
+                $"    public static {(takesPointers ? "unsafe" : "safe")} extern {line[Extern.Length..]}";
+        }
+
+        foreach (string attribute in pending)
+        {
+            _ = marked.Append(attribute).Append('\n');
+        }
+
+        pending.Clear();
+        _ = marked.Append(declaration).Append('\n');
+    }
+
+    marked.Length--;
+    return marked.ToString();
 }
 
 async Task<string> FetchAndExtractAsync(string name, string url, string sha256)

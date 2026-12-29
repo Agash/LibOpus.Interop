@@ -1,32 +1,22 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <RootNamespace>LibOpus.Interop</RootNamespace>
-    <!-- The shipped library runs the recommended rule set as errors; tests stay on the default set. -->
-    <AnalysisLevel>latest-recommended</AnalysisLevel>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <IsAotCompatible>true</IsAotCompatible>
     <!-- IsAotCompatible only runs the analyzers on this project; this also checks that everything
          it references is annotated compatible. -->
     <VerifyReferenceAotCompatibility>true</VerifyReferenceAotCompatibility>
-    <MinVerTagPrefix>v</MinVerTagPrefix>
     <IsPackable>true</IsPackable>
-    <EmbedUntrackedSources>true</EmbedUntrackedSources>
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <EnablePackageValidation>true</EnablePackageValidation>
     <PackageId>LibOpus.Interop</PackageId>
-    <Description>.NET bindings for libopus 1.6: an Opus encoder and decoder with every control typed (bitrate, complexity, in-band FEC, DTX, bandwidth, signal), packet inspection, and float, 16-bit and 24-bit PCM, over complete source-generated bindings to libopus. Ships libopus for Windows, Linux and macOS on x64 and arm64. Allocation-free on the encode and decode paths, Native AOT compatible.</Description>
-    <PackageTags>opus;libopus;audio;codec;encoder;decoder;voip;webrtc;interop;bindings;aot</PackageTags>
-    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <Title>LibOpus.Interop</Title>
+    <Description>.NET bindings for libopus 1.6: Opus encoding and decoding of mono, stereo, surround and ambisonics with every control typed, loss recovery from in-band FEC and deep redundancy (DRED), speech enhancement, packet inspection and repacketizing, and reading and writing Ogg Opus files, over complete source-generated bindings. Ships libopus for Windows, Linux and macOS. Allocation-free on the encode and decode paths, Native AOT compatible.</Description>
+    <PackageTags>opus;libopus;audio;codec;encoder;decoder;ogg;surround;ambisonics;dred;voip;webrtc;interop;bindings;aot</PackageTags>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="DotNet.ReproducibleBuilds" PrivateAssets="all" />
     <PackageReference Include="MinVer" PrivateAssets="all" />
-    <!-- Every change to the public surface shows in PublicAPI.Unshipped.txt, so it is reviewed. -->
-    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" PrivateAssets="all" />
-    <AdditionalFiles Include="PublicAPI.Shipped.txt" />
-    <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
-    <None Include="..\..\LICENSE" Pack="true" PackagePath="" />
-    <None Include="..\..\README.md" Pack="true" PackagePath="" />
+    <PackageReference Include="System.Numerics.Tensors" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="LibOpus.Interop.Tests" />
   </ItemGroup>
   <!-- The native library from eng/build-native.cmake: every runtime CI built goes into the package, and
@@ -34,28 +24,39 @@
        item: an app bundle (macOS) takes every native library a reference lists, and two items for one
        file have it processed twice at once. -->
   <ItemGroup>
-    <!-- A directory PackagePath gets the item's RecursiveDir (<rid>/native/) appended by NuGet. -->
+    <!-- NuGet appends what the wildcard matched, the runtime and its folder, to a PackagePath that is a directory. -->
     <None
-      Include="..\..\artifacts\native\**\*opus-interop.*"
-      Exclude="..\..\artifacts\native\$(NETCoreSdkRuntimeIdentifier)\native\*"
+      Include="../../artifacts/native/**/*opus-interop.*"
+      Exclude="../../artifacts/native/$(NETCoreSdkRuntimeIdentifier)/native/*;../../artifacts/native/static/**"
       Pack="true"
       PackagePath="runtimes"
       Visible="false"
     />
     <None
-      Include="..\..\artifacts\native\LICENSE.opus.txt"
+      Include="../../artifacts/native/LICENSE.opus.txt"
       Pack="true"
       PackagePath=""
-      Condition="Exists('..\..\artifacts\native\LICENSE.opus.txt')"
+      Condition="Exists('../../artifacts/native/LICENSE.opus.txt')"
       Visible="false"
     />
     <None
-      Include="..\..\artifacts\native\$(NETCoreSdkRuntimeIdentifier)\native\*"
+      Include="../../artifacts/native/$(NETCoreSdkRuntimeIdentifier)/native/*"
       CopyToOutputDirectory="PreserveNewest"
       Link="%(Filename)%(Extension)"
       Pack="true"
-      PackagePath="runtimes\$(NETCoreSdkRuntimeIdentifier)\native\"
+      PackagePath="runtimes/$(NETCoreSdkRuntimeIdentifier)/native/"
       Visible="false"
+    />
+    <None
+      Include="../../artifacts/native/static/**/*opus-interop.*"
+      Pack="true"
+      PackagePath="static"
+      Visible="false"
+    />
+    <None
+      Include="buildTransitive/LibOpus.Interop.targets"
+      Pack="true"
+      PackagePath="build;buildTransitive"
     />
   </ItemGroup>
 </Project>

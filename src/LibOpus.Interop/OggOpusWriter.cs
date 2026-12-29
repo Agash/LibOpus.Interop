@@ -46,7 +46,7 @@ public sealed class OggOpusWriter : IDisposable
     /// <param name="channels">1 or 2.</param>
     /// <param name="inputSampleRate">The rate the audio had before encoding, recorded for players that resample back.</param>
     /// <param name="preSkip">
-    /// Samples at 48 kHz the decoder drops from the start: the encoder's <see cref="OpusEncoder.Lookahead"/> at 48 kHz
+    /// Samples at 48 kHz the decoder drops from the start: the encoder's <see cref="OpusPcmEncoder.Lookahead"/> at 48 kHz
     /// (RFC 7845 section 4.2).
     /// </param>
     /// <param name="serial">The logical stream's serial number; a random one when null.</param>
@@ -107,7 +107,7 @@ public sealed class OggOpusWriter : IDisposable
     public int PreSkip { get; }
 
     /// <summary>
-    /// Space for the next packet, inside the page being built: pass it to <see cref="OpusEncoder.Encode(ReadOnlySpan{float}, Span{byte})"/>
+    /// Space for the next packet, inside the page being built: pass it to <see cref="OpusPcmEncoder.Encode(ReadOnlySpan{float}, Span{byte})"/>
     /// and then call <see cref="Advance"/> with the length it returned.
     /// </summary>
     public Span<byte> GetPacketSpan()

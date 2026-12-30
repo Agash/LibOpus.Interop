@@ -1,3 +1,4 @@
+#pragma warning disable CA1506 // The sample shows the whole flow in one place.
 using System.Buffers;
 using System.Buffers.Binary;
 using System.Numerics.Tensors;

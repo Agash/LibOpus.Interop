@@ -95,16 +95,16 @@ before `UseModel`. The time for 20 ms of mono speech, in microseconds:
 
 | | Windows, Ryzen 9 5900HX | Linux, Ryzen 7 6800U | macOS, Apple M4 |
 | --- | ---: | ---: | ---: |
-| Encode at 24 kbit/s | 151 | 145 | 114 |
-| Encode with 500 ms of deep redundancy, at 40 kbit/s | 192 | 181 | 143 |
-| Decode | 33 | 27 | 12 |
-| Decode with enhancement (complexity 6) | 49 | 47 | 26 |
-| Decode with better enhancement (complexity 7) | 100 | 101 | 75 |
-| Decode with bandwidth extension (complexity 4) | 168 | 174 | 131 |
-| Conceal a lost packet | 18 | 16 | 7 |
-| Conceal a lost packet, neural (complexity 5) | 599 | 564 | 448 |
-| Read deep redundancy, once per gap | 20 | 20 | 14 |
-| Recover a packet from it | 120 | 141 | 103 |
+| Encode at 24 kbit/s | 152 | 134 | 117 |
+| Encode with 500 ms of deep redundancy, at 40 kbit/s | 193 | 167 | 145 |
+| Decode | 34 | 25 | 12 |
+| Decode with enhancement (complexity 6) | 50 | 42 | 26 |
+| Decode with better enhancement (complexity 7) | 101 | 92 | 77 |
+| Decode with bandwidth extension (complexity 4) | 170 | 159 | 133 |
+| Conceal a lost packet | 18 | 15 | 8 |
+| Conceal a lost packet, neural (complexity 5) | 607 | 549 | 459 |
+| Read deep redundancy, once per gap | 5 | 4 | 2 |
+| Recover a packet from it | 225 | 213 | 177 |
 
 Neural concealment costs the most: 3 % of a core, and only while packets are missing.
 `dotnet run -c Release eng/measure-neural.cs` measures another machine.

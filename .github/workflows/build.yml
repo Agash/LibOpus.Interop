@@ -195,24 +195,11 @@ jobs:
           path: coverage
 
       - name: Merge and gate
-        shell: pwsh
         run: |
-          $reports = @(Get-ChildItem coverage -Recurse -Filter '*.cobertura.xml' | ForEach-Object FullName)
-          $totals = ./eng/merge-coverage.ps1 -Reports $reports -Output merged.cobertura.xml
-          @(
-            '### Coverage, all CI legs merged'
-            ''
-            'Hand-written code only; the generated bindings are excluded.'
-            ''
-            '| Metric | Covered | Total | Rate |'
-            '| --- | ---: | ---: | ---: |'
-            "| Lines | $($totals.LinesCovered) | $($totals.LinesValid) | $($totals.Lines.ToString('P1')) |"
-            "| Branches | $($totals.BranchesCovered) | $($totals.BranchesValid) | $($totals.Branches.ToString('P1')) |"
-          ) | Add-Content $env:GITHUB_STEP_SUMMARY
-          if ($totals.Lines -lt 0.90 -or $totals.Branches -lt 0.80) {
-            Write-Output "::error::Merged coverage $($totals.Lines.ToString('P1')) lines / $($totals.Branches.ToString('P1')) branches is below the 90% / 80% target."
-            exit 1
-          }
+          printf '%s\n\n' '## Coverage, all CI legs merged' 'Hand-written code only; the generated bindings are excluded.' \
+            >> "$GITHUB_STEP_SUMMARY"
+          dotnet run eng/MergeCoverage.cs -- coverage merged.cobertura.xml "$GITHUB_STEP_SUMMARY" \
+            --min-lines 0.90 --min-branches 0.80
 
       - uses: actions/upload-artifact@v7
         with:
